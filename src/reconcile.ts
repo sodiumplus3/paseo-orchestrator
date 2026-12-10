@@ -116,9 +116,10 @@ export class Reconciler {
     let usage: Promise<Usage[]> | undefined;
     const getUsage = () => usage ??= this.api.usage().catch(() => []);
     const quotaMaxAge = this.config.quotaMaxAgeSeconds * 1000;
-    const admissionSources = [...new Set(Object.values(this.config.projects)
-      .filter(p => p.kind === "observe" && p.admission)
-      .flatMap(p => p.kind === "observe" ? p.quotaSources : []))];
+    const admissionSources = [...new Set(Object.values(this.config.projects).flatMap(p =>
+      p.kind === "observe" ? (p.admission ? p.quotaSources : []) :
+        Object.values(p.agents).flatMap(a => a.models.filter(m => m.quotaWindows.length)
+          .map(m => m.quotaSource ?? m.provider))))];
     const getAdmissionUsage = async () => {
       const reports = await getUsage();
       const checkedAt = clock();
@@ -192,7 +193,7 @@ export class Reconciler {
         }
         for (const job of jobs(this.store, name)) {
           try {
-            await this.reconcile(job, p, now, getUsage, getPending, catalog);
+            await this.reconcile(job, p, now, getAdmissionUsage, getPending, catalog);
           } catch (e) {
             this.phase(job, e instanceof Error ? e.message : "reconcile failed");
           }
@@ -326,6 +327,10 @@ export class Reconciler {
           // A textual error rarely identifies a reliable quota bucket. Wait on that provider.
           this.store.set("cooldown/" + (job.model.quotaSource ?? job.model.provider), now + a.retrySeconds * 1000);
         } else {
+          if (["error", "failed", "crashed"].includes(session.status)) {
+            this.notice(job.project, "stopped:" + job.op.marker.match(/[a-f0-9-]{36}/)?.[0], "warning",
+              job.project + "/" + job.role + " stopped unexpectedly");
+          }
           job.due = now + Math.min(3600, a.retrySeconds * 2 ** Math.min(job.attempts, 6)) * 1000;
           job.attempts += 1;
         }
@@ -412,6 +417,7 @@ export class Reconciler {
       job.heartbeatCheckedAt = undefined;
     }
     const marker = "[orchestrator-turn " + randomUUID() + "]";
+    const recovered = job.phase === "waiting for available model or quota" || job.attempts > 0;
     const prompt = [marker,
       ...(replace ? [a.prompt, job.previous ? "Previous Paseo session: " + job.previous : "Start the assigned work.",
         a.checkpoint ? "Read the project checkpoint at " + a.checkpoint.replaceAll("{job}", job.id) +
@@ -445,6 +451,10 @@ export class Reconciler {
     }
     job.op.acknowledged = true;
     save(this.store, job);
+    if (recovered) {
+      this.notice(job.project, "recovered:" + marker.match(/[a-f0-9-]{36}/)?.[0], "info",
+        job.project + "/" + job.role + " recovered and resumed");
+    }
   }
 
   async matches(id: string, model: Model) {
