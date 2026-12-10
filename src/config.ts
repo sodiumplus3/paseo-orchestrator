@@ -1,6 +1,8 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { parse } from "yaml";
+import { severities } from "./notifier.ts";
+import type { NotificationPolicy } from "./notifier.ts";
 
 export type ObjectValue = Record<string, unknown>;
 export function object(value: unknown, label: string): ObjectValue {
@@ -64,7 +66,7 @@ export interface Agent {
   stallSeconds: number;
   maxAttempts: number;
 }
-interface BaseProject { root: string; enabled: boolean }
+interface BaseProject { root: string; enabled: boolean; notifications?: NotificationPolicy; healthProbe?: string[] }
 export interface ObservedProject extends BaseProject {
   kind: "observe";
   schedules: string[];
@@ -79,6 +81,7 @@ export interface ManagedProject extends BaseProject {
   agents: Record<string, Agent>;
   maxWorkers: number;
   heartbeat?: { cron: string; timezone: string };
+  gateway?: string[];
 }
 export type Project = ObservedProject | ManagedProject;
 export interface Config {
@@ -89,6 +92,27 @@ export interface Config {
   projects: Record<string, Project>;
 }
 const policyKeys = "models permissions idleSeconds retrySeconds stallSeconds maxAttempts";
+const notificationKeys = "enabled minimum retrySeconds maxAttempts destinations";
+function argv(value: unknown, label: string) {
+  const args = list(value, label).map(arg => string(arg, label));
+  if (!args.length || args[0].startsWith("-")) throw Error(label + " requires an executable");
+  return args;
+}
+function notifications(common: ObjectValue, specific: unknown): NotificationPolicy | undefined {
+  const configured = { ...common, ...fields(specific ?? {}, notificationKeys, "notifications") };
+  if (!Object.keys(configured).length) return undefined;
+  const enabled = configured.enabled ?? false;
+  if (typeof enabled !== "boolean") throw Error("notifications.enabled must be boolean");
+  const destinations = list(configured.destinations ?? [], "notification destinations").map(value => {
+    const destination = fields(value, "type argv", "notification destination");
+    return { type: choice(destination.type, ["line"] as const, "notification destination type"),
+      argv: argv(destination.argv, "notification argv") };
+  });
+  if (enabled && !destinations.length) throw Error("Enabled notifications require a destination");
+  return { enabled, destinations, minimum: choice(configured.minimum ?? "warning", severities, "notification severity"),
+    retrySeconds: number(configured.retrySeconds ?? 120, "notification retry seconds"),
+    maxAttempts: number(configured.maxAttempts ?? 5, "notification max attempts") };
+}
 function policy(value: unknown): ObjectValue {
   return fields(value, policyKeys, "policy");
 }
@@ -139,23 +163,26 @@ function agent(value: unknown, defaults: ObjectValue[], root: string, base: stri
 }
 export function loadConfig(file: string): Config {
   const base = dirname(file);
-  const c = fields(yaml(file), "paseo reconcileSeconds quotaMaxAgeSeconds defaults projects", "config");
+  const c = fields(yaml(file), "paseo reconcileSeconds quotaMaxAgeSeconds defaults notifications projects", "config");
   const paseo = fields(c.paseo ?? {}, "home host", "paseo");
   if (paseo.home !== undefined && paseo.host !== undefined) throw Error("Choose one Paseo endpoint");
   const defaults = policy(c.defaults ?? {});
+  const commonNotifications = fields(c.notifications ?? {}, notificationKeys, "notifications");
   const projects: Record<string, Project> = {};
   const roots = new Set<string>();
   for (const [name, entry] of Object.entries(object(c.projects, "projects"))) {
     identifier(name, "project name");
     const path = resolve(base, string(entry, "project config"));
-    const p = fields(yaml(path), "kind root enabled entrypoint cadence policy agents maxWorkers heartbeat schedules labels quotaSources admission", name);
+    const p = fields(yaml(path), "kind root enabled entrypoint cadence policy agents maxWorkers heartbeat schedules labels quotaSources admission gateway notifications healthProbe", name);
     const root = realpathSync(resolve(dirname(path), string(p.root, "project root")));
     if (!statSync(root).isDirectory() || roots.has(root)) throw Error("Each project needs its own working directory");
     roots.add(root);
     const enabled = p.enabled ?? false;
     if (typeof enabled !== "boolean") throw Error("enabled must be boolean");
+    const noticePolicy = notifications(commonNotifications, p.notifications);
+    const healthProbe = p.healthProbe === undefined ? undefined : argv(p.healthProbe, "health probe");
     if (p.kind === "observe") {
-      fields(p, "kind root enabled schedules labels quotaSources admission", name);
+      fields(p, "kind root enabled schedules labels quotaSources admission notifications healthProbe", name);
       const labels = list(p.labels ?? [], "labels").map(value => {
         const label = string(value, "label");
         if (!/^[a-z][a-z0-9_-]*=[\w.-]+$/i.test(label)) throw Error("label must be key=value");
@@ -180,7 +207,8 @@ export function loadConfig(file: string): Config {
             intervalSeconds: number(runner.intervalSeconds ?? 120, "runner intervalSeconds") };
         }
       }
-      projects[name] = { kind: "observe", root, enabled, labels, quotaSources, admission, schedules: list(p.schedules ?? [], "schedules")
+      projects[name] = { kind: "observe", root, enabled, labels, quotaSources, admission,
+        notifications: noticePolicy, healthProbe, schedules: list(p.schedules ?? [], "schedules")
         .map(x => string(x, "schedule ID")).map(id => {
           if (!/^[a-f0-9-]{8,36}$/i.test(id)) throw Error("Invalid schedule ID");
           return id;
@@ -188,7 +216,7 @@ export function loadConfig(file: string): Config {
       continue;
     }
     choice(p.kind, ["managed"], "kind");
-    fields(p, "kind root enabled cadence policy entrypoint agents maxWorkers heartbeat", name);
+    fields(p, "kind root enabled cadence policy entrypoint agents maxWorkers heartbeat gateway notifications healthProbe", name);
     const entrypoint = identifier(p.entrypoint, "entrypoint");
     const agents: Record<string, Agent> = {};
     for (const [key, value] of Object.entries(object(p.agents, "agents"))) {
@@ -209,7 +237,10 @@ export function loadConfig(file: string): Config {
       new Intl.DateTimeFormat("en", { timeZone: timezone });
       heartbeat = { cron, timezone };
     }
+    const gateway = p.gateway === undefined ? undefined : argv(p.gateway, "gateway");
+    if (gateway && heartbeat) throw Error("A guarded project must route each turn through its gateway");
     projects[name] = { kind: "managed", root, enabled, entrypoint, agents, cadence, heartbeat,
+      gateway, notifications: noticePolicy, healthProbe,
       maxWorkers: number(p.maxWorkers ?? 4, "maxWorkers", 0) };
   }
   return { projects, home: paseo.home === undefined ? undefined : resolve(base, string(paseo.home, "home")),

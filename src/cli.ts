@@ -5,12 +5,13 @@ import { resolve, dirname, join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { loadConfig, string } from "./config.ts";
+import { choice, loadConfig, object, string } from "./config.ts";
 import type { Config, ManagedProject } from "./config.ts";
 import { Paseo } from "./paseo.ts";
 import { Reconciler, jobs, main, newJob, save } from "./reconcile.ts";
 import type { Desired } from "./reconcile.ts";
 import { Store, exclusive, openLog } from "./store.ts";
+import { Notifier, severities } from "./notifier.ts";
 
 const parsed = parseArgs({ allowPositionals: true, options: {
   config: { type: "string" }, project: { type: "string" }, parent: { type: "string" }, role: { type: "string" },
@@ -38,7 +39,7 @@ function ownsLock() {
 function topology(config: Config) {
   return JSON.stringify({ home: config.home, host: config.host,
     projects: Object.entries(config.projects).sort(([a], [b]) => a.localeCompare(b))
-      .map(([name, p]) => [name, p.kind, p.root, p.kind === "managed" ? [p.cadence, p.entrypoint, p.heartbeat] : null]) });
+      .map(([name, p]) => [name, p.kind, p.root, p.kind === "managed" ? [p.cadence, p.entrypoint, p.heartbeat, p.gateway] : null]) });
 }
 
 async function supervise(store: Store) {
@@ -148,7 +149,7 @@ function enqueue(store: Store, config: Config, name: string) {
 async function run() {
   if (extra.length) throw Error("Unexpected positional arguments");
   if (command === "help") {
-    console.log("agent-orchestrator [--config file] <start|serve|stop|pause|resume|status|reload|logs|validate|shutdown|delegate|trigger|retry> [--project id]");
+    console.log("agent-orchestrator [--config file] <start|serve|stop|pause|resume|status|reload|logs|validate|shutdown|delegate|trigger|retry|notify> [--project id]");
     return;
   }
   const config = loadConfig(file);
@@ -218,6 +219,21 @@ async function run() {
         return;
       }
       case "logs": console.log(readFileSync(join(dir, "orchestrator.log"), "utf8").trimEnd().split("\n").slice(-100).join("\n")); return;
+      case "notify": {
+        const project = string(name, "project");
+        const p = config.projects[project];
+        const input = object(JSON.parse(readFileSync(0, "utf8")), "notification");
+        const key = string(input.key, "notification key");
+        const text = string(input.text, "notification text");
+        if (!/^[\w.:-]{1,180}$/.test(key) || Buffer.byteLength(text) > 16_384) throw Error("Invalid notification");
+        const notice = { key, text, severity: choice(input.severity, severities, "severity"),
+          card: input.card === undefined ? undefined : object(input.card, "card") };
+        const notifier = new Notifier(store, p.root);
+        const keys = notifier.enqueue(project, p.notifications, notice);
+        await notifier.drain(project, p.notifications);
+        emit({ sent: notifier.sent(keys), queued: keys.length > 0 });
+        return;
+      }
       case "delegate":
       case "trigger": {
         const project = string(name, "project");

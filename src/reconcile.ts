@@ -5,6 +5,9 @@ import type { Agent, Config, ManagedProject, Model, ObservedProject } from "./co
 import type { PaseoApi, Session, Usage } from "./paseo.ts";
 import type { Store } from "./store.ts";
 import { needsRefresh, publishAdmission } from "./admission.ts";
+import { command } from "./command.ts";
+import { Notifier, severities } from "./notifier.ts";
+import type { Severity } from "./notifier.ts";
 
 export type Desired = "running" | "paused" | "stopped";
 export interface Job {
@@ -71,9 +74,20 @@ export class Reconciler {
     return this.store.get<Desired>("desired/" + project) ?? (p.enabled ? "running" : "stopped");
   }
   phase(job: Job, phase: string) {
-    if (job.phase !== phase) this.log(job.project + "/" + job.role + " " + job.id + " " + phase);
+    if (job.phase !== phase) {
+      this.log(job.project + "/" + job.role + " " + job.id + " " + phase);
+      if (["retry limit reached", "awaiting launch receipt", "awaiting turn receipt", "missing session",
+        "session ownership conflict", "guarded gateway unavailable"].includes(phase)) {
+        this.notice(job.project, job.epoch + ":" + phase.replaceAll(" ", "-"), "critical",
+          job.project + "/" + job.role + " " + phase);
+      }
+    }
     job.phase = phase;
     save(this.store, job);
+  }
+  notice(project: string, key: string, severity: Severity, text: string) {
+    const p = this.config.projects[project];
+    new Notifier(this.store, p.root).enqueue(project, p.notifications, { key, severity, text });
   }
   async validate() {
     const catalog = new Map<string, Awaited<ReturnType<PaseoApi["catalog"]>>>();
@@ -151,6 +165,18 @@ export class Reconciler {
             const matches = quotaResults.filter(report => report.source === source);
             return matches.length === 1 ? matches[0] : { source, available: false };
           });
+          for (const report of quota) {
+            const threshold = p.admission?.usedPct ?? 100;
+            const status = !report.available ? "unknown" : "windows" in report &&
+              report.windows.some(w => ["five_hour", "weekly"].includes(w.id) && w.used >= threshold) ? "limited" : "available";
+            const key = "quotaStatus/" + name + "/" + report.source;
+            const previous = this.store.get<string>(key);
+            if (previous !== status) {
+              this.store.set(key, status);
+              if (previous !== undefined) this.notice(name, "quota:" + report.source + ":" + now,
+                status === "available" ? "info" : "warning", name + " " + report.source + " quota " + status);
+            }
+          }
           const unknownLabels = p.labels.filter((_, i) => agentResults[i].status === "rejected");
           this.store.set("status/" + name, { phase: "observing", at: now, sessions, schedules, quota, unknownLabels,
             quotaAdmission });
@@ -177,6 +203,30 @@ export class Reconciler {
         const phase = e instanceof Error ? e.message : "reconcile failed";
         if (previous?.phase !== phase) this.log(name + " " + phase);
         this.store.set("status/" + name, { phase, at: now });
+      } finally {
+        const notifier = new Notifier(this.store, p.root);
+        if (p.healthProbe && p.notifications?.enabled) {
+          try {
+            const result = await command(p.healthProbe, {}, p.root, 5_000);
+            if (result.code === 0) {
+              const alerts: unknown = JSON.parse(result.output);
+              const key = "healthProbeInitialized/" + name;
+              const initialized = this.store.get<boolean>(key);
+              if (!initialized) this.store.set(key, true);
+              if (Array.isArray(alerts)) for (const alert of alerts.slice(0, 12)) {
+                if (!alert || typeof alert.key !== "string" || !/^[\w.:-]{1,180}$/.test(alert.key) ||
+                    typeof alert.text !== "string" || Buffer.byteLength(alert.text) > 2048 ||
+                    !severities.includes(alert.severity)) continue;
+                const baseline = "healthProbeBaseline/" + name + "/" + alert.key;
+                if (!initialized) this.store.set(baseline, true);
+                else if (!this.store.get(baseline)) notifier.enqueue(name, p.notifications, alert);
+              }
+            }
+          } catch {
+            // Health probe data must not interrupt reconciliation.
+          }
+        }
+        await notifier.drain(name, p.notifications);
       }
     }
   }
@@ -184,7 +234,8 @@ export class Reconciler {
   runCommand(name: string, p: ObservedProject, now: number) {
     const runner = p.admission?.runner;
     const record = "runner/" + name;
-    if (!runner || this.runningCommands.has(name) || (this.store.get<{ next: number }>(record)?.next ?? 0) > now) return;
+    const previous = this.store.get<{ next: number; code?: number | null }>(record);
+    if (!runner || this.runningCommands.has(name) || (previous?.next ?? 0) > now) return;
     const [exe, ...args] = runner.argv;
     const next = now + runner.intervalSeconds * 1000;
     this.store.set(record, { next, started: now });
@@ -194,7 +245,12 @@ export class Reconciler {
       this.runningCommands.delete(name);
       try { this.store.set(record, { next, started: now, finished: Date.now(), code }); }
       catch { return; } // the supervisor may already have closed its store
-      if (code !== 0) this.log(name + " guarded command failed (" + String(code) + ")");
+      if (code !== 0) {
+        this.log(name + " guarded command failed (" + String(code) + ")");
+        this.notice(name, "runner-failed:" + Math.floor(now / 3_600_000), "critical", name + " guarded runner failed");
+      } else if (previous?.code !== undefined && previous.code !== 0) {
+        this.notice(name, "runner-recovered:" + now, "info", name + " guarded runner recovered");
+      }
     };
     child.once("error", () => ended(null));
     child.once("exit", ended);
@@ -234,6 +290,8 @@ export class Reconciler {
           const rule = exact && request.request && a.permissions.rules.find(rule => isDeepStrictEqual(rule.request, request.request));
           const decision = rule ? rule.decision : a.permissions.default;
           if (decision !== "wait") await this.api.permission(request, decision === "allow");
+          else this.notice(job.project, "approval:" + request.requestId, "warning",
+            job.project + "/" + job.role + " requires an approval in Paseo (" + session.id + ")");
         }
         return this.phase(job, "permission pending");
       }
@@ -263,6 +321,8 @@ export class Reconciler {
       const invalid = !session.archived && !terminal(session.status) && job.model && !(await this.matches(session.id, job.model));
       if (limited || terminal(session.status) || session.archived || job.interrupted || invalid) {
         if (limited && job.model) {
+          this.notice(job.project, "limit:" + job.op.marker.match(/[a-f0-9-]{36}/)?.[0], "warning",
+            job.project + "/" + job.role + " hit the " + job.model.provider + " limit");
           // A textual error rarely identifies a reliable quota bucket. Wait on that provider.
           this.store.set("cooldown/" + (job.model.quotaSource ?? job.model.provider), now + a.retrySeconds * 1000);
         } else {
@@ -306,6 +366,9 @@ export class Reconciler {
       return this.phase(job, "waiting for available model or quota");
     }
     const model = available.find(m => job.model && isDeepStrictEqual(m, job.model)) ?? available[0];
+    if (p.gateway && (await command(p.gateway, { operation: "probe" }, p.root, 10_000)).code !== 0) {
+      return this.phase(job, "guarded gateway unavailable");
+    }
     let replace = !session || session.archived || terminal(session.status);
     if (session && !replace) {
       const actual = await this.api.inspect(session.id);
@@ -361,10 +424,25 @@ export class Reconciler {
       "Managed job: " + job.id,
     ].filter(Boolean).join("\n");
     job.op = { type: replace ? "create" : "send", marker, acknowledged: false };
+    const previousModel = job.model;
     job.model = model;
     this.phase(job, replace ? "launch requested" : "turn requested");
-    if (replace) await this.api.create(p.root, model, job.epoch, job.project + " / " + job.role, prompt);
+    if (p.gateway) {
+      const result = await command(p.gateway, { operation: job.op.type, model, epoch: job.epoch, id: session?.id,
+        role: job.role, title: job.project + " / " + job.role, prompt }, p.root, 60_000);
+      if (result.code === 75) {
+        job.op = undefined;
+        job.model = previousModel;
+        job.due = now + a.retrySeconds * 1000;
+        return this.phase(job, "guarded gateway deferred");
+      }
+      if (result.code !== 0) throw Error("Guarded gateway response unavailable");
+    } else if (replace) await this.api.create(p.root, model, job.epoch, job.project + " / " + job.role, prompt);
     else if (session) await this.api.send(session.id, prompt);
+    if (previousModel && modelKey(previousModel) !== modelKey(model)) {
+      this.notice(job.project, "switch:" + job.epoch, "warning", job.project + "/" + job.role + " switched from " +
+        modelKey(previousModel) + " to " + modelKey(model));
+    }
     job.op.acknowledged = true;
     save(this.store, job);
   }
