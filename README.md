@@ -26,6 +26,7 @@ node src/cli.ts --config /path/to/config.yaml status
 | `trigger --project ID --key KEY` | 外部イベントによる単発実行。Heartbeatを使用する設定ではPaseoが起動 |
 | `delegate --project ID --role ROLE --key KEY --task-file PATH` | 管理中のセッションから作業を委譲。親IDは `PASEO_AGENT_ID` または `--parent` |
 | `retry --project ID --job ID` | 再試行上限に達したジョブのカウンタを解除 |
+| `notify --project ID` | 標準入力のJSON通知を永続キューに登録し、配信を試みる。常駐プロセスは不要 |
 
 設定ファイルごとに同じディレクトリの `.runtime/<設定ファイル名>/` に状態とログを置く。再起動後も同じファイルを使う。1プロジェクトを1構成で管理する。OS起動時の自動起動が必要な場合は既存のサービス管理者に `serve` を登録する。設定と状態ディレクトリには操作者と同等に信頼できるローカルユーザーだけがアクセスする。タスク本文は復旧用に保存するため、秘密情報を含めない。
 
@@ -65,6 +66,12 @@ agents:
 - `observe` は既存の `labels`、Paseo Schedulerの `schedules`、アカウントの `quotaSources` を監視する。既存ドライバーを使うプロジェクトでは、`admission` で利用枠の判定をローカルファイルに発行できる。`admission.runner` に実行ファイルと引数を配列で指定すると、枠に空きがある場合に保護された入口を定期実行する。入口は実際の上限と排他を強制する。
 
 モデルごとに `quotaSource` と `quotaWindows` を設定できる。既定は同じプロバイダーの `five_hour` と `weekly`。追加のモデル別枠はウィンドウIDを配列に含める。レポート欠損・期限切れ・アカウントの曖昧さは待機扱い。全候補の枠が尽きた場合は最新のレポートで再評価し、利用可能になった時点で再開する。CLIに出る一部の制限エラーはプロバイダー単位で一時停止する。
+
+## 保護ゲートと通知
+
+管理プロジェクトに `gateway: [プログラム, 引数, ...]` を指定すると、作成・継続をそのコマンドに委ねる。JSONは標準入力で渡し、`operation` は `probe`、`create`、`send` のいずれか。終了コード0は受理、75は実行前の待機、ほかは受理不明。プロジェクトのガードが安全検査と利用上限を強制する。ゲート付きプロジェクトの継続はOrchestratorが行う。
+
+`notifications` は共通設定からプロジェクトごとに上書きできる。 `enabled`、`minimum`（`info`、`warning`、`critical`）、`retrySeconds`、`maxAttempts`、`destinations` を指定する。LINE宛先は `{type: line, argv: [...]}` として既存送信コマンドに委ねる。コマンドには通知の `key`、`text`、`severity` と任意の `card` を渡す。配送状態はローカルSQLiteに永続化され、同じ宛先とキーの配信を抑制する。宛先側の受理とプロセスの異常終了が重なった場合、再配信されることがある。 `healthProbe` を設定すると、プロジェクト固有の状態を同じ形式の通知配列として取り込める。
 
 ## 復旧と制約
 
