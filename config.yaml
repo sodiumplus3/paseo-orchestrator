@@ -1,0 +1,20 @@
+reconcileSeconds: 30
+quotaMaxAgeSeconds: 900
+defaults:
+  idleSeconds: 90
+  retrySeconds: 900
+  maxAttempts: 3
+  permissions:
+    default: deny
+  models:
+    - provider: claude
+      model: claude-fable-5-2
+      thinking: high
+      mode: default
+      priority: 10
+    - provider: codex
+      model: gpt-6.2-sol
+      thinking: high
+      mode: auto
+      priority: 20
+projects: {}
