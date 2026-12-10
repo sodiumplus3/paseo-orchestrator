@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { Agent, Config, Model } from "../src/config.ts";
 import type { LogItem, PaseoApi, Pending, Session, Usage } from "../src/paseo.ts";
 import { Reconciler, jobs, quota } from "../src/reconcile.ts";
@@ -244,4 +245,24 @@ test("expired, stale and ambiguous reports do not imply quota reset", () => {
   assert.equal(quota([u], primary, 150, 100).blocked, true);
   assert.equal(quota([u], primary, 250, 100).known, false);
   assert.equal(quota([u, u], primary, 110, 100).known, false);
+});
+
+test("guarded command starts once on admission and drains on pause", async t => {
+  const f = setup(t);
+  const script = join(f.dir, "runner.mjs");
+  const calls = join(f.dir, "calls");
+  writeFileSync(script, 'import { appendFileSync } from "node:fs";\nappendFileSync(process.argv[2], "run\\n");\n');
+  f.api.reports[0].windows.push({ id: "five_hour", used: 10, reset: f.api.clock + 60_000 });
+  f.config.projects.sample = { kind: "observe", root: f.dir, enabled: true, labels: [], quotaSources: ["claude"],
+    schedules: [], admission: { file: join(f.dir, "admission.json"), usedPct: 97,
+      runner: { argv: [process.execPath, script, calls], intervalSeconds: 120 } } };
+  const reconcile = f.engine();
+  await reconcile.tick(f.api.clock);
+  await reconcile.tick(f.api.clock + 1);
+  for (let attempt = 0; attempt < 20 && reconcile.runningCommands.size; attempt++) await sleep(20);
+  assert.equal(readFileSync(calls, "utf8"), "run\n");
+  assert.equal(f.store.get<{code: number}>("runner/sample")?.code, 0);
+  f.store.set("desired/sample", "paused");
+  await reconcile.tick(f.api.clock + 150_000);
+  assert.equal(readFileSync(calls, "utf8"), "run\n");
 });

@@ -71,6 +71,8 @@ async function supervise(store: Store) {
           const candidate = new Reconciler(next, store, new Paseo(next), log);
           const unavailable = await candidate.validate();
           candidate.delegationCommand = commandLine;
+          candidate.lastUsageRefresh = reconcile.lastUsageRefresh;
+          candidate.runningCommands = reconcile.runningCommands;
           config = next;
           reconcile = candidate;
           nextTick = 0;
@@ -209,6 +211,7 @@ async function run() {
         emit({ supervisor: ownsLock() ? (live(service) ? service : "unresponsive") : "offline", reload: store.get("reloadResult"),
           projects: Object.fromEntries(Object.entries(config.projects).filter(([n]) => !name || name === n).map(([n, p]) =>
             [n, { desired: store.get("desired/" + n) ?? (p.enabled ? "running" : "stopped"), observed: store.get("status/" + n),
+              runner: store.get("runner/" + n),
               jobs: jobs(store, n).map(({ id, role, session, phase, finished, model, parent }) =>
                 ({ id, role, session, phase, finished, model, parent })) }])),
         });

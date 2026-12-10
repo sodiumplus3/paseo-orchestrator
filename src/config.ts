@@ -65,7 +65,13 @@ export interface Agent {
   maxAttempts: number;
 }
 interface BaseProject { root: string; enabled: boolean }
-export interface ObservedProject extends BaseProject { kind: "observe"; schedules: string[]; labels: string[]; quotaSources: string[] }
+export interface ObservedProject extends BaseProject {
+  kind: "observe";
+  schedules: string[];
+  labels: string[];
+  quotaSources: string[];
+  admission?: { file: string; usedPct: number; runner?: { argv: [string, ...string[]]; intervalSeconds: number } };
+}
 export interface ManagedProject extends BaseProject {
   kind: "managed";
   cadence: "once" | "continuous" | "periodic";
@@ -142,21 +148,39 @@ export function loadConfig(file: string): Config {
   for (const [name, entry] of Object.entries(object(c.projects, "projects"))) {
     identifier(name, "project name");
     const path = resolve(base, string(entry, "project config"));
-    const p = fields(yaml(path), "kind root enabled entrypoint cadence policy agents maxWorkers heartbeat schedules labels quotaSources", name);
+    const p = fields(yaml(path), "kind root enabled entrypoint cadence policy agents maxWorkers heartbeat schedules labels quotaSources admission", name);
     const root = realpathSync(resolve(dirname(path), string(p.root, "project root")));
     if (!statSync(root).isDirectory() || roots.has(root)) throw Error("Each project needs its own working directory");
     roots.add(root);
     const enabled = p.enabled ?? false;
     if (typeof enabled !== "boolean") throw Error("enabled must be boolean");
     if (p.kind === "observe") {
-      fields(p, "kind root enabled schedules labels quotaSources", name);
+      fields(p, "kind root enabled schedules labels quotaSources admission", name);
       const labels = list(p.labels ?? [], "labels").map(value => {
         const label = string(value, "label");
         if (!/^[a-z][a-z0-9_-]*=[\w.-]+$/i.test(label)) throw Error("label must be key=value");
         return label;
       });
       const quotaSources = list(p.quotaSources ?? [], "quotaSources").map(x => identifier(x, "quota source"));
-      projects[name] = { kind: "observe", root, enabled, labels, quotaSources, schedules: list(p.schedules ?? [], "schedules")
+      let admission: ObservedProject["admission"];
+      if (p.admission !== undefined) {
+        const a = fields(p.admission, "file usedPct runner", "admission");
+        const file = resolve(dirname(path), string(a.file, "admission file"));
+        const rel = relative(root, file);
+        const usedPct = number(a.usedPct ?? 100, "admission usedPct");
+        if (rel.startsWith("../") || isAbsolute(rel) || !rel || !quotaSources.length || usedPct > 100) {
+          throw Error("Admission requires a file inside the project, quota sources and a threshold up to 100%");
+        }
+        admission = { file, usedPct };
+        if (a.runner !== undefined) {
+          const runner = fields(a.runner, "argv intervalSeconds", "admission runner");
+          const [exe, ...args] = list(runner.argv, "runner argv").map(item => string(item, "runner argument"));
+          if (!exe || exe.startsWith("-")) throw Error("Runner requires an executable");
+          admission.runner = { argv: [exe, ...args],
+            intervalSeconds: number(runner.intervalSeconds ?? 120, "runner intervalSeconds") };
+        }
+      }
+      projects[name] = { kind: "observe", root, enabled, labels, quotaSources, admission, schedules: list(p.schedules ?? [], "schedules")
         .map(x => string(x, "schedule ID")).map(id => {
           if (!/^[a-f0-9-]{8,36}$/i.test(id)) throw Error("Invalid schedule ID");
           return id;

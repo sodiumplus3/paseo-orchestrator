@@ -62,7 +62,7 @@ agents:
 - `continuous` は実行中のターンに指示せず、アイドル状態が `idleSeconds` 続いた時に再開する。管理対象の同一セッションに別のHeartbeatを設定すると、送信元が複数になる。
 - `once` は起動時に一度実行し、終了後は待機する。追加実行は `trigger` で要求できる。
 - `periodic` に `heartbeat: {cron: "0 * * * *", timezone: Asia/Tokyo}` を設定すると、最初のターン後にPaseo Heartbeatが同じセッションを起動する。Orchestratorはこのモードで定期的な続行メッセージを送らない。一時停止や候補の切替で所有するHeartbeatを解除する。Heartbeatを省略すると、外部Schedulerから安定したキー付きの `trigger` を受け付ける。重複キーは同じジョブを返し、実行中の重複トリガーは拒否する。
-- `observe` は既存の `labels`、Paseo Schedulerの `schedules`、アカウントの `quotaSources` を監視する。既存ドライバーが稼働を制御するプロジェクト向け。
+- `observe` は既存の `labels`、Paseo Schedulerの `schedules`、アカウントの `quotaSources` を監視する。既存ドライバーを使うプロジェクトでは、`admission` で利用枠の判定をローカルファイルに発行できる。`admission.runner` に実行ファイルと引数を配列で指定すると、枠に空きがある場合に保護された入口を定期実行する。入口は実際の上限と排他を強制する。
 
 モデルごとに `quotaSource` と `quotaWindows` を設定できる。既定は同じプロバイダーの `five_hour` と `weekly`。追加のモデル別枠はウィンドウIDを配列に含める。レポート欠損・期限切れ・アカウントの曖昧さは待機扱い。全候補の枠が尽きた場合は最新のレポートで再評価し、利用可能になった時点で再開する。CLIに出る一部の制限エラーはプロバイダー単位で一時停止する。
 

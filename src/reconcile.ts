@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
-import type { Agent, Config, ManagedProject, Model } from "./config.ts";
+import type { Agent, Config, ManagedProject, Model, ObservedProject } from "./config.ts";
 import type { PaseoApi, Session, Usage } from "./paseo.ts";
 import type { Store } from "./store.ts";
+import { needsRefresh, publishAdmission } from "./admission.ts";
 
 export type Desired = "running" | "paused" | "stopped";
 export interface Job {
@@ -60,6 +62,8 @@ export class Reconciler {
   api: PaseoApi;
   log: (msg: string) => void;
   delegationCommand?: string;
+  lastUsageRefresh = -Infinity;
+  runningCommands = new Set<string>();
   constructor(config: Config, store: Store, api: PaseoApi, log: (msg: string) => void) {
     this.config = config; this.store = store; this.api = api; this.log = log;
   }
@@ -92,34 +96,64 @@ export class Reconciler {
     return true;
   }
   async tick(now = Date.now()) {
+    const began = Date.now();
+    const clock = () => now + (Date.now() - began);
     const catalog = new Map<string, Awaited<ReturnType<PaseoApi["catalog"]>>>();
     let usage: Promise<Usage[]> | undefined;
     const getUsage = () => usage ??= this.api.usage().catch(() => []);
+    const quotaMaxAge = this.config.quotaMaxAgeSeconds * 1000;
+    const admissionSources = [...new Set(Object.values(this.config.projects)
+      .filter(p => p.kind === "observe" && p.admission)
+      .flatMap(p => p.kind === "observe" ? p.quotaSources : []))];
+    const getAdmissionUsage = async () => {
+      const reports = await getUsage();
+      const checkedAt = clock();
+      if (checkedAt - this.lastUsageRefresh >= 180_000 &&
+          needsRefresh(reports, admissionSources, checkedAt, Math.min(300_000, quotaMaxAge))) {
+        this.lastUsageRefresh = checkedAt;
+        usage = this.api.usage(true).catch(() => reports);
+        return usage;
+      }
+      return reports;
+    };
     let pending: Promise<Awaited<ReturnType<PaseoApi["pending"]>>> | undefined;
     const getPending = () => pending ??= this.api.pending();
     for (const [name, p] of Object.entries(this.config.projects)) {
       try {
         if (p.kind === "observe") {
-          const desired = this.store.get<Desired>("desired/" + name) ?? (p.enabled ? "running" : "stopped");
+          const desiredState = () => this.store.get<Desired>("desired/" + name) ?? (p.enabled ? "running" : "stopped");
+          const desired = desiredState();
           if (desired !== "running") {
+            publishAdmission(p, desired, [], now, quotaMaxAge);
             this.store.set("status/" + name, { phase: desired, at: now });
             continue;
           }
           const [agentResults, scheduleResults, quotaResults] = await Promise.all([
             Promise.allSettled(p.labels.map(label => this.api.agents(p.root, label))),
             Promise.allSettled(p.schedules.map(id => this.api.schedule(id))),
-            p.quotaSources.length ? getUsage().catch(() => undefined) : Promise.resolve([]),
+            p.admission ? getAdmissionUsage() : p.quotaSources.length ? getUsage() : Promise.resolve([]),
           ]);
+          let quotaAdmission: boolean | undefined;
+          if (p.admission) {
+            const history = this.store.get<Usage[][]>("usageHistory") ?? [];
+            const seen = new Set(history.at(-1)?.map(r => r.source + ":" + r.sampledAt));
+            if (quotaResults.some(r => r.available && !seen.has(r.source + ":" + r.sampledAt))) {
+              this.store.set("usageHistory", [...history.slice(-11), quotaResults]);
+            }
+            quotaAdmission = publishAdmission(p, desiredState(), quotaResults, clock(), quotaMaxAge, history);
+            if (quotaAdmission && desiredState() === "running") this.runCommand(name, p, clock());
+          }
           const sessions = [...new Map(agentResults.flatMap(r => r.status === "fulfilled" ?
             r.value.map(s => [s.id, s] as const) : [])).values()];
           const schedules = scheduleResults.map((r, i) => r.status === "fulfilled" ? r.value :
             { id: p.schedules[i], status: "unknown" });
           const quota = p.quotaSources.map(source => {
-            const matches = quotaResults?.filter(report => report.source === source);
-            return matches?.length === 1 ? matches[0] : { source, available: false };
+            const matches = quotaResults.filter(report => report.source === source);
+            return matches.length === 1 ? matches[0] : { source, available: false };
           });
           const unknownLabels = p.labels.filter((_, i) => agentResults[i].status === "rejected");
-          this.store.set("status/" + name, { phase: "observing", at: now, sessions, schedules, quota, unknownLabels });
+          this.store.set("status/" + name, { phase: "observing", at: now, sessions, schedules, quota, unknownLabels,
+            quotaAdmission });
           continue;
         }
         const desired = this.desired(name, p);
@@ -145,6 +179,26 @@ export class Reconciler {
         this.store.set("status/" + name, { phase, at: now });
       }
     }
+  }
+
+  runCommand(name: string, p: ObservedProject, now: number) {
+    const runner = p.admission?.runner;
+    const record = "runner/" + name;
+    if (!runner || this.runningCommands.has(name) || (this.store.get<{ next: number }>(record)?.next ?? 0) > now) return;
+    const [exe, ...args] = runner.argv;
+    const next = now + runner.intervalSeconds * 1000;
+    this.store.set(record, { next, started: now });
+    this.runningCommands.add(name);
+    const child = spawn(exe, args, { cwd: p.root, detached: true, stdio: "ignore" });
+    const ended = (code: number | null) => {
+      this.runningCommands.delete(name);
+      try { this.store.set(record, { next, started: now, finished: Date.now(), code }); }
+      catch { return; } // the supervisor may already have closed its store
+      if (code !== 0) this.log(name + " guarded command failed (" + String(code) + ")");
+    };
+    child.once("error", () => ended(null));
+    child.once("exit", ended);
+    child.unref();
   }
   async reconcile(job: Job, p: ManagedProject, now: number, getUsage: () => Promise<Usage[]>,
     getPending: PaseoApi["pending"], catalog: Map<string, Awaited<ReturnType<PaseoApi["catalog"]>>>) {

@@ -32,7 +32,7 @@ export interface PaseoApi {
   agents(root: string, label: string, archived?: boolean): Promise<Session[]>;
   inspect(id: string): Promise<{ provider: string; model: string; thinking: string; mode: string; pendingCount: number | undefined }>;
   schedule(id: string): Promise<ObjectValue>;
-  usage(): Promise<Usage[]>;
+  usage(refresh?: boolean): Promise<Usage[]>;
   catalog(provider: string): Promise<{ available: boolean; models: Map<string, string[]> }>;
   supportsMode(provider: string, mode: string): boolean;
   pending(): Promise<Pending[]>;
@@ -94,8 +94,8 @@ export class Paseo implements PaseoApi {
     const s = object(await this.call(["schedule", "inspect", id]), "schedule");
     return { id: s.id, status: s.status, nextRunAt: s.nextRunAt, lastRunAt: s.lastRunAt };
   }
-  async usage() {
-    return list(await this.call(["usage", "ls"]), "Paseo usage reports").map(value => {
+  async usage(refresh = false) {
+    return list(await this.call(["usage", "ls", ...(refresh ? ["--refresh"] : [])]), "Paseo usage reports").map(value => {
       const data = object(value, "usage report envelope");
       const report = object(data.report, "usage report");
       return {
