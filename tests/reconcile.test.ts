@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Agent, Config, Model } from "../src/config.ts";
 import type { LogItem, PaseoApi, Pending, Session, Usage } from "../src/paseo.ts";
-import { title, newJob, Reconciler, jobs, quota } from "../src/reconcile.ts";
+import { title, newJob, Reconciler, jobs, quota, handoffExcerpt, save } from "../src/reconcile.ts";
 import { Store, exclusive } from "../src/store.ts";
 
 const primary: Model = { provider: "claude", model: "opus", thinking: "high", mode: "default",
@@ -102,7 +102,7 @@ function setup(t: { after(fn: () => void): void }, cadence: "once" | "continuous
   const api = new Fixture();
   const a: Agent = { models: [primary, backup], permissions: { default: "deny", rules: [] },
     prompt: "Project instructions", checkpoint: "wiki/checkpoint-{job}.md", retrySeconds: 1,
-    idleSeconds: 1, maxAttempts: 3, stallSeconds: 0, quotaLimitPct: 100 };
+    idleSeconds: 1, maxAttempts: 3, stallSeconds: 0, switchBackSeconds: 0, quotaLimitPct: 100 };
   const config: Config = { intervalSeconds: 1, quotaMaxAgeSeconds: 100,
     projects: { sample: { enabled: true, cadence, entrypoint: "chief",
       agents: { chief: a }, root: dir, maxWorkers: 3 } } };
@@ -267,5 +267,100 @@ test("a limit error at the end of a long turn is detected without the opening me
   f.api.reports[0].windows = [{ id: "weekly", used: 98, reset: f.api.clock + 3_600_000 }];
   await f.tick();
   assert.equal(f.job().attempts, 0);
-  assert.equal(f.store.get<number>("cooldown/claude"), f.api.clock + 3_600_000);
+  assert.equal(f.store.get<number>("cooldown/claude:weekly"), f.api.clock + 3_600_000);
+});
+
+test("cooldown on one provider quota bucket does not block disjoint quota buckets on the same provider", async t => {
+  const f = setup(t);
+  const thirdParty: Model = { provider: "antigravity", model: "claude-opus-5-5", thinking: "high", mode: "full-access",
+    priority: 1, quotaWindows: ["3p-5h", "3p-weekly"] };
+  const gemini: Model = { provider: "antigravity", model: "gemini-4-neon", thinking: "high", mode: "full-access",
+    priority: 2, quotaWindows: ["gemini-5h", "gemini-weekly"] };
+  f.agent.models = [thirdParty, gemini];
+  f.api.catalog = async () => ({ available: true, models: new Map([["claude-opus-5-5", ["high"]], ["gemini-4-neon", ["high"]]]) });
+  f.api.reports = [{
+    source: "antigravity", available: true, sampledAt: f.api.clock,
+    windows: [
+      { id: "3p-5h", used: 95, reset: f.api.clock + 3_600_000 },
+      { id: "3p-weekly", used: 10, reset: f.api.clock + 86_400_000 },
+      { id: "gemini-5h", used: 5, reset: f.api.clock + 3_600_000 },
+      { id: "gemini-weekly", used: 2, reset: f.api.clock + 86_400_000 },
+    ],
+  }];
+  await f.tick();
+  assert.equal(f.job().model?.model, "claude-opus-5-5");
+  f.api.timeline.set("session-1", [{ type: "assistant_message", text: "API Error: 429 rate limit exceeded" }]);
+  f.api.activity("session-1", "error");
+  await f.tick();
+  assert.equal(f.store.get<number>("cooldown/antigravity:3p-5h"), f.api.clock + 3_600_000);
+  assert.equal(f.job().model?.model, "gemini-4-neon");
+});
+
+test("replacement sessions receive a bounded handoff excerpt from the previous session", async t => {
+  const f = setup(t);
+  await f.tick();
+  f.api.timeline.set("session-1", [
+    { type: "user_message", text: "[orchestrator-turn 00000000-0000-0000-0000-000000000001]\nboiler" },
+    { type: "user_message", text: "Focus on Patch 2 F1/F5 first." },
+    { type: "reasoning", text: "Checked simulate_rpc exception path; next implementing F1/F5 in runner." },
+    { type: "assistant_message", text: "Implementing F1/F5 in the runner for Patch 2." },
+    { type: "assistant_message", text: "[System Error] You've hit your 5-hour limit" },
+  ]);
+  f.api.activity("session-1", "error");
+  await f.tick();
+  assert.match(f.api.sawPrompt, /Focus on Patch 2 F1\/F5 first\./);
+  assert.match(f.api.sawPrompt, /Implementing F1\/F5 in the runner for Patch 2\./);
+  assert.doesNotMatch(f.api.sawPrompt, /You've hit your 5-hour limit/);
+  assert.doesNotMatch(f.api.sawPrompt, /boiler/);
+  assert.ok(handoffExcerpt([{ type: "reasoning", text: "x".repeat(600) }], 200).length <= 600);
+});
+
+test("switchBackSeconds keeps a healthy fallback session until dwell time elapses", async t => {
+  const f = setup(t);
+  f.agent.switchBackSeconds = 1800;
+  f.api.usageAt(100, 0);
+  await f.tick();
+  assert.equal(f.job().model?.model, "sol");
+  // Primary recovers immediately, and fallback turn completes cleanly after 60s (< 1800s).
+  f.api.clock += 60_000;
+  f.api.usageAt(0, 0);
+  f.api.activity("session-1", "idle");
+  await f.tick();
+  f.api.clock += 5_000;
+  await f.tick();
+  assert.equal(f.api.launches.length, 1);
+  assert.equal(f.api.sends, 1);
+  assert.equal(f.job().model?.model, "sol");
+  // After dwell time elapses and turn settles, it promotes back to primary.
+  f.api.clock += 1_800_000;
+  f.api.usageAt(0, 0);
+  f.api.activity("session-1", "idle");
+  await f.tick();
+  f.api.clock += 5_000;
+  await f.tick();
+  assert.equal(f.api.launches.length, 2);
+  assert.equal(f.job().model?.model, "opus");
+});
+
+test("delegated job completion notifies the parent's current live session after a parent model switch", async t => {
+  const f = setup(t);
+  f.config.projects.sample.agents.worker = { ...f.agent };
+  await f.tick();
+  await f.tick();
+  const parent = jobs(f.store, "sample").find(j => j.role === "chief")!;
+  const oldParentSession = parent.session!;
+  const worker = newJob("sample", "worker", "Do work", oldParentSession, parent.id);
+  save(f.store, worker);
+  // Parent hits limit and switches to session-2 while worker launches on session-3.
+  f.api.timeline.set(oldParentSession, [{ type: "assistant_message", text: "API Error: 429 rate limit exceeded" }]);
+  f.api.activity(oldParentSession, "error");
+  await f.tick();
+  await f.tick();
+  const newParentSession = jobs(f.store, "sample").find(j => j.role === "chief")!.session!;
+  assert.notEqual(newParentSession, oldParentSession);
+  const workerJob = jobs(f.store, "sample").find(j => j.role === "worker")!;
+  f.api.activity(workerJob.session!, "idle");
+  await f.tick();
+  assert.ok((f.api.timeline.get(newParentSession) ?? []).some(m => m.text?.includes(worker.id)));
+  assert.ok(!(f.api.timeline.get(oldParentSession) ?? []).some(m => m.text?.includes(worker.id)));
 });

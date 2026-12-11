@@ -27,3 +27,10 @@ test("Paseo heartbeat discovery requires both the ownership name and target agen
   const api = new CliFixture({});
   assert.deepEqual(await api.heartbeats("agent-123456", "orchestrator-epoch"), [{ id: "owned", status: "active" }]);
 });
+
+test("Paseo supports configured provider modes including antigravity", () => {
+  const api = new Paseo({});
+  assert.equal(api.supportsMode("antigravity", "full-access"), true);
+  assert.equal(api.supportsMode("antigravity", "auto"), true);
+  assert.equal(api.supportsMode("antigravity", "bogus"), false);
+});

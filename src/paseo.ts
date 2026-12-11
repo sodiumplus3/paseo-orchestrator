@@ -9,6 +9,7 @@ const exec = promisify(execFile);
 const modes: Record<string, string[]> = {
   claude: ["plan", "default", "acceptEdits", "auto", "bypassPermissions"],
   codex: ["auto", "auto-review", "full-access"],
+  antigravity: ["default", "accept-edits", "auto", "plan", "full-access"],
 };
 
 export interface Session {

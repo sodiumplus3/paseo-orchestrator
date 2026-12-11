@@ -136,10 +136,11 @@ function enqueue(store: Store, config: Config, name: string) {
     job = entry ? { ...entry, finished: false, phase: "queued", due: 0, task } : newJob(name, role, task);
   } else {
     if (role === p.entrypoint || !Object.hasOwn(p.agents, role)) throw Error("Role must identify a configured non-entrypoint agent");
-    if (!current.some(job => job.session === parent && !job.finished)) throw Error("Parent must be an active managed session in this project");
+    const parentRecord = current.find(job => job.session === parent && !job.finished);
+    if (!parentRecord) throw Error("Parent must be an active managed session in this project");
     if (current.filter(job => !main(job) && !job.finished).length >= p.maxWorkers) throw Error("Project worker limit reached");
     if (!task) throw Error("delegate requires --task-file");
-    job = newJob(name, role, task, parent);
+    job = newJob(name, role, task, parent, parentRecord.id);
   }
   save(store, job);
   store.set(requestKey, { id: job.id, parent, role, task });
@@ -159,7 +160,13 @@ async function run() {
     let unavailable;
     try { unavailable = await new Reconciler(config, store, new Paseo(config), log).validate(); }
     finally { store.close(); }
-    emit({ projects: Object.keys(config.projects), status: "validated", unavailable });
+    emit({
+      projects: Object.fromEntries(Object.entries(config.projects).map(([name, p]) => [name,
+        Object.fromEntries(Object.entries(p.agents).map(([role, a]) => [role,
+          a.models.map(m => `${m.provider}/${m.model} (${m.thinking}, ${m.mode}, quota: ${m.quotaWindows.join("+") || "none"})`)]))])),
+      status: "validated",
+      unavailable,
+    });
     return;
   }
   const store = new Store(dir);
