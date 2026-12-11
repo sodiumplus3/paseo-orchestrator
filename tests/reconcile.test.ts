@@ -258,16 +258,29 @@ test("sessions get a readable name from the role and the task heading", () => {
   assert.equal([...title(newJob("sample", "worker", "x".repeat(200), "p"))].length, 60);
 });
 
-test("a limit error at the end of a long turn is detected without the opening message in the tail", async t => {
+test("a limit error in the timeline tail delays retry without latching a near-full weekly quota", async t => {
   const f = setup(t);
   await f.tick();
   f.api.timeline.set("session-1", [{ type: "tool_call" }, { type: "assistant_message",
     text: "[System Error] You’ve hit your usage limit. Upgrade to Pro or try again at 12:08 PM." }]);
   f.api.activity("session-1", "error");
-  f.api.reports[0].windows = [{ id: "weekly", used: 98, reset: f.api.clock + 3_600_000 }];
+  f.api.usageAt(98, 100);
   await f.tick();
   assert.equal(f.job().attempts, 0);
-  assert.equal(f.store.get<number>("cooldown/claude:weekly"), f.api.clock + 3_600_000);
+  assert.equal(f.job().phase, "waiting for available model or quota");
+  assert.equal(f.store.get<number>("limit-retry/claude/weekly"), f.api.clock + 1000);
+
+  // A previous version may have left a cooldown well beyond the retry deadline.
+  f.store.set("cooldown/claude:weekly", f.api.clock + 3_600_000);
+  f.api.clock += 1000;
+  f.api.usageAt(100, 100);
+  await f.tick();
+  assert.equal(f.api.launches.length, 1);
+
+  f.api.usageAt(98, 100);
+  await f.tick();
+  assert.equal(f.api.launches.length, 2);
+  assert.equal(f.job().model?.provider, "claude");
 });
 
 test("cooldown on one provider quota bucket does not block disjoint quota buckets on the same provider", async t => {
@@ -292,7 +305,7 @@ test("cooldown on one provider quota bucket does not block disjoint quota bucket
   f.api.timeline.set("session-1", [{ type: "assistant_message", text: "API Error: 429 rate limit exceeded" }]);
   f.api.activity("session-1", "error");
   await f.tick();
-  assert.equal(f.store.get<number>("cooldown/antigravity:3p-5h"), f.api.clock + 3_600_000);
+  assert.equal(f.store.get<number>("limit-retry/antigravity/3p-5h,3p-weekly"), f.api.clock + 1000);
   assert.equal(f.job().model?.model, "gemini-4-neon");
 });
 

@@ -45,7 +45,7 @@ export function title(job: Job) {
   return [...text].length > 60 ? [...text].slice(0, 59).join("") + "…" : text;
 }
 const modelKey = (m: Model) => m.provider + "/" + m.model;
-const cooldownScope = (m: Model) => (m.quotaSource ?? m.provider) +
+const limitRetryKey = (m: Model) => "limit-retry/" + (m.quotaSource ?? m.provider) +
   (m.quotaWindows.length ? "/" + [...m.quotaWindows].sort().join(",") : "");
 const terminal = (status: string) => ["closed", "error", "failed", "crashed"].includes(status);
 const limitText = /^(?:\[[\w ]*error\]\s*)?(?:error:\s*)?(?:you(?:['’]ve| have) (?:hit|reached) (?:your|the) .*limit|(?:api error:\s*)?429\b|(?:usage|rate)[_ ]limit[_ ](?:reached|exceeded)|insufficient_quota\b)/im;
@@ -286,9 +286,7 @@ export class Reconciler {
         if (limited && job.model) {
           this.notice(job.project, "limit:" + job.op.marker.match(/[a-f0-9-]{36}/)?.[0], "info",
             job.project + "/" + job.role + " hit the " + job.model.provider + " limit");
-          // A textual error rarely identifies a reliable quota bucket. Wait on the exhausted windows of this model
-          // when the usage report shows them, otherwise cool down this model's quota bucket for the retry interval.
-          this.coolDown(job.model, await getUsage(), now, a.retrySeconds);
+          this.store.set(limitRetryKey(job.model), now + a.retrySeconds * 1000);
         } else {
           if (["error", "failed", "crashed"].includes(session.status)) {
             this.notice(job.project, "stopped:" + job.op.marker.match(/[a-f0-9-]{36}/)?.[0], "info",
@@ -326,7 +324,7 @@ export class Reconciler {
       const newestUser = timeline.map(item => item.type).lastIndexOf("user_message");
       const scheduled = timeline[newestUser]?.text?.includes("[orchestrator-heartbeat " + job.id + "]");
       if (scheduled && limitedAfter(timeline, newestUser) && job.model) {
-        this.store.set("cooldown/" + cooldownScope(job.model), now + a.retrySeconds * 1000);
+        this.store.set(limitRetryKey(job.model), now + a.retrySeconds * 1000);
       }
       job.heartbeatCheckedAt = session.updatedAt;
       save(this.store, job);
@@ -338,7 +336,7 @@ export class Reconciler {
     const available: Model[] = [];
     for (const model of a.models) {
       if (!(await this.usable(catalog, model))) continue;
-      if (this.isCooledDown(model, now)) continue;
+      if ((this.store.get<number>(limitRetryKey(model)) ?? 0) > now) continue;
       const result = quota(model.quotaWindows.length ? await getUsage() : [], model, now, this.config.quotaMaxAgeSeconds * 1000,
         a.quotaLimitPct);
       if (!result.blocked) available.push(model);
@@ -436,27 +434,6 @@ export class Reconciler {
       this.notice(job.project, "recovered:" + marker.match(/[a-f0-9-]{36}/)?.[0], "info",
         job.project + "/" + job.role + " recovered and resumed");
     }
-  }
-
-  coolDown(model: Model, usage: Usage[], now: number, retrySeconds: number) {
-    const source = model.quotaSource ?? model.provider;
-    const reports = usage.filter(u => u.source === source);
-    const exhausted = reports.length === 1 ? reports[0].windows
-      .filter(w => (!model.quotaWindows.length || model.quotaWindows.includes(w.id)) &&
-        w.used >= 90 && Number.isFinite(w.reset) && w.reset > now) : [];
-    const floor = now + retrySeconds * 1000;
-    if (exhausted.length && model.quotaWindows.length) {
-      for (const w of exhausted) this.store.set("cooldown/" + source + ":" + w.id, Math.max(floor, w.reset));
-      return;
-    }
-    this.store.set("cooldown/" + cooldownScope(model), Math.max(floor, ...exhausted.map(w => w.reset)));
-  }
-
-  isCooledDown(model: Model, now: number) {
-    const source = model.quotaSource ?? model.provider;
-    if ((this.store.get<number>("cooldown/" + source) ?? 0) > now) return true;
-    if ((this.store.get<number>("cooldown/" + cooldownScope(model)) ?? 0) > now) return true;
-    return model.quotaWindows.some(w => (this.store.get<number>("cooldown/" + source + ":" + w) ?? 0) > now);
   }
 
   async matches(id: string, model: Model) {
