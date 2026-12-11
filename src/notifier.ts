@@ -9,7 +9,7 @@ export interface NotificationPolicy {
   minimum: Severity;
   retrySeconds: number;
   maxAttempts: number;
-  destinations: { type: "line"; argv: string[] }[];
+  destinations: { argv: string[] }[];
 }
 interface Delivery {
   notice: Notice;
@@ -26,8 +26,8 @@ export class Notifier {
 
   enqueue(scope: string, policy: NotificationPolicy | undefined, notice: Notice, clock = Date.now()) {
     if (!policy?.enabled || severities.indexOf(notice.severity) < severities.indexOf(policy.minimum)) return [];
-    return this.store.atomic(() => policy.destinations.map(({ type, argv }, index) => {
-      const key = "notice/" + scope + "/" + type + "/" + index + "/" + notice.key;
+    return this.store.atomic(() => policy.destinations.map(({ argv }, index) => {
+      const key = "notice/" + scope + "/" + index + "/" + notice.key;
       if (!this.store.get<Delivery>(key)) {
         this.store.set<Delivery>(key, { notice, argv, attempts: 0, next: clock, status: "queued" });
       }

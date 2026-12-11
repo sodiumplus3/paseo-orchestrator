@@ -19,6 +19,7 @@ export interface Session {
   cwd: string;
   updatedAt: number;
   archived: boolean;
+  workspaceId?: string;
 }
 export interface Pending { agentId: string; requestId: string; request?: ObjectValue }
 export interface Usage {
@@ -42,6 +43,8 @@ export interface PaseoApi {
   send(id: string, prompt: string): Promise<void>;
   stop(id: string): Promise<void>;
   archive(id: string): Promise<void>;
+  renameWorkspace(workspaceId: string, title: string): Promise<void>;
+  archiveWorkspace(workspaceId: string): Promise<void>;
   heartbeats(id: string, name: string): Promise<{ id: string; status: string }[]>;
   createHeartbeat(id: string, name: string, cron: string, timezone: string, prompt: string): Promise<void>;
   deleteHeartbeat(id: string, schedule: string): Promise<void>;
@@ -58,10 +61,15 @@ export class Paseo implements PaseoApi {
     for (const key of Object.keys(env)) if (key.startsWith("PASEO_")) delete env[key];
     if (agentId) env.PASEO_AGENT_ID = agentId;
     try {
-      const { stdout } = await exec("paseo", [...this.endpoint, ...args, "--json"], {
+      // Options after "--" are prompt text, so --json has to precede it.
+      const end = args.indexOf("--");
+      const argv = end < 0 ? [...args, "--json"] : [...args.slice(0, end), "--json", ...args.slice(end)];
+      const { stdout } = await exec("paseo", [...this.endpoint, ...argv], {
         env, cwd, timeout: 25_000, maxBuffer: 8 * 1024 * 1024,
       });
-      return JSON.parse(stdout) as unknown;
+      // The CLI may print notices (for example "Created workspace ...") before the JSON document.
+      const start = stdout.search(/^[\[{]/m);
+      return JSON.parse(start < 0 ? stdout : stdout.slice(start)) as unknown;
     } catch {
       // CLI output can include full prompts or provider diagnostics.
       throw Error("Paseo CLI failed (" + args.slice(0, ["provider", "permit", "usage", "schedule"].includes(args[0]) ? 2 : 1).join(" ") + ")");
@@ -79,7 +87,8 @@ export class Paseo implements PaseoApi {
       return { id: string(a.id, "Paseo agent ID"), provider: string(a.provider, "Paseo provider"),
         thinking: typeof a.thinking === "string" ? a.thinking : "", status: string(a.status, "Paseo status"),
         cwd: resolve(cwd.startsWith("~/") ? homedir() + cwd.slice(1) : cwd),
-        updatedAt: Date.parse(String(a.updatedAt)), archived: a.archivedAt !== null };
+        updatedAt: Date.parse(String(a.updatedAt)), archived: a.archivedAt !== null,
+        workspaceId: typeof a.workspaceId === "string" ? a.workspaceId : undefined };
     }).filter(a => a.cwd === root);
   }
   async inspect(id: string) {
@@ -156,6 +165,8 @@ export class Paseo implements PaseoApi {
   }
   async stop(id: string) { await this.call(["stop", id]); }
   async archive(id: string) { await this.call(["archive", id]); }
+  async archiveWorkspace(workspaceId: string) { await this.call(["workspace", "archive", workspaceId]); }
+  async renameWorkspace(workspaceId: string, title: string) { await this.call(["workspace", "rename", workspaceId, "--", title]); }
   async heartbeats(id: string, name: string) {
     return list(await this.call(["schedule", "ls", "--all"]), "Paseo schedules")
       .map(value => object(value, "Paseo schedule"))

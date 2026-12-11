@@ -1,20 +1,18 @@
+# Common settings. Inheritance: defaults (here) -> project `policy` -> agent `policy`. Arrays replace as a whole.
 reconcileSeconds: 30
 quotaMaxAgeSeconds: 900
+
 defaults:
-  idleSeconds: 90
-  retrySeconds: 900
+  idleSeconds: 300        # continuous cadence: quiet time after a turn before the next "continue"
+  retrySeconds: 300       # backoff base after a failed turn, and cooldown after a textual limit error
   maxAttempts: 3
+  stallSeconds: 0         # 0 = never interrupt a long-running turn
+  quotaLimitPct: 100      # a model is skipped while any of its quota windows is at or above this
   permissions:
-    default: deny
-  models:
-    - provider: claude
-      model: claude-fable-5-2
-      thinking: high
-      mode: default
-      priority: 10
-    - provider: codex
-      model: gpt-6.2-sol
-      thinking: high
-      mode: auto
-      priority: 20
-projects: {}
+    default: deny         # deny = refuse unexpected approval requests at once; wait = leave them for a person
+  models:                 # lowest priority number first
+    - {provider: claude, model: claude-opus-5-5, thinking: high, mode: auto, priority: 10}
+    - {provider: codex, model: gpt-6.2-sol, thinking: high, mode: auto-review, priority: 20}
+
+projects:
+  dexbot: ../dexbot/orchestrator/config.yaml

@@ -1,10 +1,10 @@
 {
-  "name": "agent-orchestrator",
+  "name": "paseo-orchestrator",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.18" },
-  "bin": { "agent-orchestrator": "src/cli.ts" },
+  "bin": { "paseo-orchestrator": "src/cli.ts" },
   "scripts": {
     "orchestrator": "node src/cli.ts",
     "test": "node --test tests/*.test.ts",

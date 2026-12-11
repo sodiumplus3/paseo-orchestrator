@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Agent, Config, Model } from "../src/config.ts";
 import type { LogItem, PaseoApi, Pending, Session, Usage } from "../src/paseo.ts";
-import { Reconciler, jobs, quota } from "../src/reconcile.ts";
+import { title, newJob, Reconciler, jobs, quota } from "../src/reconcile.ts";
 import { Store, exclusive } from "../src/store.ts";
 
 const primary: Model = { provider: "claude", model: "opus", thinking: "high", mode: "default",
@@ -48,6 +48,9 @@ class Fixture implements PaseoApi {
     this.requests = this.requests.filter(r => r.requestId !== req.requestId);
   }
   async logs(id: string) { return this.timeline.get(id) ?? []; }
+  renamed: string[] = [];
+  async archiveWorkspace(_workspaceId: string) {}
+  async renameWorkspace(_workspaceId: string, title: string) { this.renamed.push(title); }
   async create(root: string, model: Model, key: string, _title: string, prompt: string) {
     const id = "session-" + (this.launches.length + 1);
     this.launches.push(model);
@@ -99,9 +102,9 @@ function setup(t: { after(fn: () => void): void }, cadence: "once" | "continuous
   const api = new Fixture();
   const a: Agent = { models: [primary, backup], permissions: { default: "deny", rules: [] },
     prompt: "Project instructions", checkpoint: "wiki/checkpoint-{job}.md", retrySeconds: 1,
-    idleSeconds: 1, maxAttempts: 3, stallSeconds: 0 };
+    idleSeconds: 1, maxAttempts: 3, stallSeconds: 0, quotaLimitPct: 100 };
   const config: Config = { intervalSeconds: 1, quotaMaxAgeSeconds: 100,
-    projects: { sample: { kind: "managed", enabled: true, cadence, entrypoint: "chief",
+    projects: { sample: { enabled: true, cadence, entrypoint: "chief",
       agents: { chief: a }, root: dir, maxWorkers: 3 } } };
   const engine = () => new Reconciler(config, store, api, () => {});
   api.usageAt(0, 0);
@@ -204,7 +207,6 @@ test("one-shot completion remains complete after restart", async t => {
 test("native periodic cadence adopts its heartbeat after a lost receipt and disarms on pause", async t => {
   const f = setup(t);
   const p = f.config.projects.sample;
-  if (p.kind !== "managed") throw Error("bad fixture");
   p.cadence = "periodic";
   p.heartbeat = { cron: "*/15 * * * *", timezone: "UTC" };
   await f.tick();
@@ -247,22 +249,23 @@ test("expired, stale and ambiguous reports do not imply quota reset", () => {
   assert.equal(quota([u, u], primary, 110, 100).known, false);
 });
 
-test("guarded command starts once on admission and drains on pause", async t => {
+
+test("sessions get a readable name from the role and the task heading", () => {
+  const job = newJob("sample", "worker", "# Fix the funnel gap on Base\n\nDetails follow.", "parent");
+  assert.equal(title(job), "worker: Fix the funnel gap on Base");
+  assert.equal(title(newJob("sample", "worker", "Task (worker): rerun the drill", "p")), "worker: rerun the drill");
+  assert.equal(title(newJob("sample", "chief")), "sample chief");
+  assert.equal([...title(newJob("sample", "worker", "x".repeat(200), "p"))].length, 60);
+});
+
+test("a limit error at the end of a long turn is detected without the opening message in the tail", async t => {
   const f = setup(t);
-  const script = join(f.dir, "runner.mjs");
-  const calls = join(f.dir, "calls");
-  writeFileSync(script, 'import { appendFileSync } from "node:fs";\nappendFileSync(process.argv[2], "run\\n");\n');
-  f.api.reports[0].windows.push({ id: "five_hour", used: 10, reset: f.api.clock + 60_000 });
-  f.config.projects.sample = { kind: "observe", root: f.dir, enabled: true, labels: [], quotaSources: ["claude"],
-    schedules: [], admission: { file: join(f.dir, "admission.json"), usedPct: 97,
-      runner: { argv: [process.execPath, script, calls], intervalSeconds: 120 } } };
-  const reconcile = f.engine();
-  await reconcile.tick(f.api.clock);
-  await reconcile.tick(f.api.clock + 1);
-  for (let attempt = 0; attempt < 20 && reconcile.runningCommands.size; attempt++) await sleep(20);
-  assert.equal(readFileSync(calls, "utf8"), "run\n");
-  assert.equal(f.store.get<{code: number}>("runner/sample")?.code, 0);
-  f.store.set("desired/sample", "paused");
-  await reconcile.tick(f.api.clock + 150_000);
-  assert.equal(readFileSync(calls, "utf8"), "run\n");
+  await f.tick();
+  f.api.timeline.set("session-1", [{ type: "tool_call" }, { type: "assistant_message",
+    text: "[System Error] You’ve hit your usage limit. Upgrade to Pro or try again at 12:08 PM." }]);
+  f.api.activity("session-1", "error");
+  f.api.reports[0].windows = [{ id: "weekly", used: 98, reset: f.api.clock + 3_600_000 }];
+  await f.tick();
+  assert.equal(f.job().attempts, 0);
+  assert.equal(f.store.get<number>("cooldown/claude"), f.api.clock + 3_600_000);
 });

@@ -23,7 +23,6 @@ defaults:
 projects: {example: project.yaml}
 `);
   put("project.yaml", `
-kind: managed
 root: .
 entrypoint: chief
 policy:
@@ -40,8 +39,6 @@ agents:
 `);
   const config = loadConfig(join(dir, "config.yaml"));
   const p = config.projects.example;
-  assert.equal(p.kind, "managed");
-  if (p.kind !== "managed") return;
   assert.equal(p.agents.chief.models.length, 2);
   assert.equal(p.agents.chief.permissions.rules.length, 1);
   assert.equal(p.agents.worker.models.length, 1);
@@ -49,6 +46,6 @@ agents:
   assert.deepEqual(p.agents.worker.permissions, { default: "deny", rules: [] });
   assert.equal(p.agents.worker.idleSeconds, 15);
   assert.equal(p.agents.worker.retrySeconds, 60);
-  put("project.yaml", "kind: observe\nroot: .\nenabled: true\nlabels: [role=chief]\nschedules: []\nunknown: true\n");
+  put("project.yaml", "root: .\nentrypoint: chief\nagents: {chief: {prompt: guide.md}}\ngateway: [x]\n");
   assert.throws(() => loadConfig(join(dir, "config.yaml")), /unknown field/);
 });

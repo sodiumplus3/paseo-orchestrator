@@ -65,25 +65,19 @@ export interface Agent {
   retrySeconds: number;
   stallSeconds: number;
   maxAttempts: number;
+  quotaLimitPct: number;
 }
-interface BaseProject { root: string; enabled: boolean; notifications?: NotificationPolicy; healthProbe?: string[] }
-export interface ObservedProject extends BaseProject {
-  kind: "observe";
-  schedules: string[];
-  labels: string[];
-  quotaSources: string[];
-  admission?: { file: string; usedPct: number; runner?: { argv: [string, ...string[]]; intervalSeconds: number } };
-}
-export interface ManagedProject extends BaseProject {
-  kind: "managed";
+export interface Project {
+  root: string;
+  enabled: boolean;
+  notifications?: NotificationPolicy;
   cadence: "once" | "continuous" | "periodic";
   entrypoint: string;
   agents: Record<string, Agent>;
   maxWorkers: number;
   heartbeat?: { cron: string; timezone: string };
-  gateway?: string[];
 }
-export type Project = ObservedProject | ManagedProject;
+export type ManagedProject = Project;
 export interface Config {
   intervalSeconds: number;
   quotaMaxAgeSeconds: number;
@@ -91,7 +85,7 @@ export interface Config {
   host?: string;
   projects: Record<string, Project>;
 }
-const policyKeys = "models permissions idleSeconds retrySeconds stallSeconds maxAttempts";
+const policyKeys = "models permissions idleSeconds retrySeconds stallSeconds maxAttempts quotaLimitPct";
 const notificationKeys = "enabled minimum retrySeconds maxAttempts destinations";
 function argv(value: unknown, label: string) {
   const args = list(value, label).map(arg => string(arg, label));
@@ -104,9 +98,8 @@ function notifications(common: ObjectValue, specific: unknown): NotificationPoli
   const enabled = configured.enabled ?? false;
   if (typeof enabled !== "boolean") throw Error("notifications.enabled must be boolean");
   const destinations = list(configured.destinations ?? [], "notification destinations").map(value => {
-    const destination = fields(value, "type argv", "notification destination");
-    return { type: choice(destination.type, ["line"] as const, "notification destination type"),
-      argv: argv(destination.argv, "notification argv") };
+    const destination = fields(value, "argv", "notification destination");
+    return { argv: argv(destination.argv, "notification argv") };
   });
   if (enabled && !destinations.length) throw Error("Enabled notifications require a destination");
   return { enabled, destinations, minimum: choice(configured.minimum ?? "warning", severities, "notification severity"),
@@ -141,6 +134,11 @@ function permissions(value: unknown): PermissionPolicy {
     }),
   };
 }
+function limitPct(value: unknown) {
+  const pct = number(value, "quotaLimitPct");
+  if (pct > 100) throw Error("Invalid quotaLimitPct");
+  return pct;
+}
 function agent(value: unknown, defaults: ObjectValue[], root: string, base: string): Agent {
   const a = fields(value, "prompt checkpoint policy", "agent");
   const layers = [...defaults, policy(a.policy ?? {})];
@@ -159,6 +157,7 @@ function agent(value: unknown, defaults: ObjectValue[], root: string, base: stri
     retrySeconds: number(p.retrySeconds ?? 900, "retrySeconds"),
     stallSeconds: number(p.stallSeconds ?? 0, "stallSeconds", 0),
     maxAttempts: number(p.maxAttempts ?? 3, "maxAttempts"),
+    quotaLimitPct: limitPct(p.quotaLimitPct ?? 100),
   };
 }
 export function loadConfig(file: string): Config {
@@ -173,50 +172,13 @@ export function loadConfig(file: string): Config {
   for (const [name, entry] of Object.entries(object(c.projects, "projects"))) {
     identifier(name, "project name");
     const path = resolve(base, string(entry, "project config"));
-    const p = fields(yaml(path), "kind root enabled entrypoint cadence policy agents maxWorkers heartbeat schedules labels quotaSources admission gateway notifications healthProbe", name);
+    const p = fields(yaml(path), "root enabled entrypoint cadence policy agents maxWorkers heartbeat notifications", name);
     const root = realpathSync(resolve(dirname(path), string(p.root, "project root")));
     if (!statSync(root).isDirectory() || roots.has(root)) throw Error("Each project needs its own working directory");
     roots.add(root);
     const enabled = p.enabled ?? false;
     if (typeof enabled !== "boolean") throw Error("enabled must be boolean");
     const noticePolicy = notifications(commonNotifications, p.notifications);
-    const healthProbe = p.healthProbe === undefined ? undefined : argv(p.healthProbe, "health probe");
-    if (p.kind === "observe") {
-      fields(p, "kind root enabled schedules labels quotaSources admission notifications healthProbe", name);
-      const labels = list(p.labels ?? [], "labels").map(value => {
-        const label = string(value, "label");
-        if (!/^[a-z][a-z0-9_-]*=[\w.-]+$/i.test(label)) throw Error("label must be key=value");
-        return label;
-      });
-      const quotaSources = list(p.quotaSources ?? [], "quotaSources").map(x => identifier(x, "quota source"));
-      let admission: ObservedProject["admission"];
-      if (p.admission !== undefined) {
-        const a = fields(p.admission, "file usedPct runner", "admission");
-        const file = resolve(dirname(path), string(a.file, "admission file"));
-        const rel = relative(root, file);
-        const usedPct = number(a.usedPct ?? 100, "admission usedPct");
-        if (rel.startsWith("../") || isAbsolute(rel) || !rel || !quotaSources.length || usedPct > 100) {
-          throw Error("Admission requires a file inside the project, quota sources and a threshold up to 100%");
-        }
-        admission = { file, usedPct };
-        if (a.runner !== undefined) {
-          const runner = fields(a.runner, "argv intervalSeconds", "admission runner");
-          const [exe, ...args] = list(runner.argv, "runner argv").map(item => string(item, "runner argument"));
-          if (!exe || exe.startsWith("-")) throw Error("Runner requires an executable");
-          admission.runner = { argv: [exe, ...args],
-            intervalSeconds: number(runner.intervalSeconds ?? 120, "runner intervalSeconds") };
-        }
-      }
-      projects[name] = { kind: "observe", root, enabled, labels, quotaSources, admission,
-        notifications: noticePolicy, healthProbe, schedules: list(p.schedules ?? [], "schedules")
-        .map(x => string(x, "schedule ID")).map(id => {
-          if (!/^[a-f0-9-]{8,36}$/i.test(id)) throw Error("Invalid schedule ID");
-          return id;
-        }) };
-      continue;
-    }
-    choice(p.kind, ["managed"], "kind");
-    fields(p, "kind root enabled cadence policy entrypoint agents maxWorkers heartbeat gateway notifications healthProbe", name);
     const entrypoint = identifier(p.entrypoint, "entrypoint");
     const agents: Record<string, Agent> = {};
     for (const [key, value] of Object.entries(object(p.agents, "agents"))) {
@@ -237,10 +199,7 @@ export function loadConfig(file: string): Config {
       new Intl.DateTimeFormat("en", { timeZone: timezone });
       heartbeat = { cron, timezone };
     }
-    const gateway = p.gateway === undefined ? undefined : argv(p.gateway, "gateway");
-    if (gateway && heartbeat) throw Error("A guarded project must route each turn through its gateway");
-    projects[name] = { kind: "managed", root, enabled, entrypoint, agents, cadence, heartbeat,
-      gateway, notifications: noticePolicy, healthProbe,
+    projects[name] = { root, enabled, entrypoint, agents, cadence, heartbeat, notifications: noticePolicy,
       maxWorkers: number(p.maxWorkers ?? 4, "maxWorkers", 0) };
   }
   return { projects, home: paseo.home === undefined ? undefined : resolve(base, string(paseo.home, "home")),

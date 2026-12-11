@@ -20,7 +20,7 @@ appendFileSync(path, notice.key + "\\n");
 process.exit(retry ? 0 : 1);
 `);
   const policy: NotificationPolicy = { enabled: true, minimum: "warning", retrySeconds: 1, maxAttempts: 3,
-    destinations: [{ type: "line", argv: [process.execPath, script, count] }] };
+    destinations: [{ argv: [process.execPath, script, count] }] };
   const notice = { key: "fill-anomaly", severity: "critical" as const, text: "A simulated bot error" };
   let notifier = new Notifier(store, dir);
   assert.deepEqual(notifier.enqueue("bot", policy, { ...notice, severity: "info" }, 1000), []);

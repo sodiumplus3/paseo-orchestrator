@@ -1,12 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
-import type { Agent, Config, ManagedProject, Model, ObservedProject } from "./config.ts";
+import type { Config, ManagedProject, Model } from "./config.ts";
 import type { PaseoApi, Session, Usage } from "./paseo.ts";
 import type { Store } from "./store.ts";
-import { needsRefresh, publishAdmission } from "./admission.ts";
-import { command } from "./command.ts";
-import { Notifier, severities } from "./notifier.ts";
+import { needsRefresh } from "./quota.ts";
+import { Notifier } from "./notifier.ts";
 import type { Severity } from "./notifier.ts";
 
 export type Desired = "running" | "paused" | "stopped";
@@ -26,6 +24,7 @@ export interface Job {
   interrupted?: boolean;
   heartbeatIntent?: boolean;
   heartbeatCheckedAt?: number;
+  named?: string;
   due: number;
   phase: string;
 }
@@ -36,14 +35,23 @@ const key = (job: Job) => "job/" + job.project + "/" + job.id;
 export const save = (store: Store, job: Job) => store.set(key(job), job);
 export const jobs = (store: Store, project: string) => store.entries<Job>("job/" + project + "/").map(([, job]) => job);
 export const main = (job: Job) => !job.parent;
+// Shown in Paseo for the agent and its workspace: the role, plus the task's first line for delegated work.
+export function title(job: Job) {
+  const subject = job.task?.split("\n").map(line => line.replace(/^[#\s>*-]+/, "")
+    .replace(/^task\s*(\([^)]*\))?\s*[:：-]\s*/i, "").trim()).find(Boolean);
+  const text = subject ? job.role + ": " + subject : job.project + " " + job.role;
+  return [...text].length > 60 ? [...text].slice(0, 59).join("") + "…" : text;
+}
 const modelKey = (m: Model) => m.provider + "/" + m.model;
 const terminal = (status: string) => ["closed", "error", "failed", "crashed"].includes(status);
-const limitText = /^(?:error:\s*)?(?:you(?:['’]ve| have) (?:hit|reached) (?:your|the) .*limit|(?:api error:\s*)?429\b|(?:usage|rate)[_ ]limit[_ ](?:reached|exceeded)|insufficient_quota\b)/im;
+const limitText = /^(?:\[[\w ]*error\]\s*)?(?:error:\s*)?(?:you(?:['’]ve| have) (?:hit|reached) (?:your|the) .*limit|(?:api error:\s*)?429\b|(?:usage|rate)[_ ]limit[_ ](?:reached|exceeded)|insufficient_quota\b)/im;
+// A long turn pushes its opening message out of the fetched tail (index -1): the whole tail then belongs to that turn
+// unless a later user message is in it.
 const limitedAfter = (items: Awaited<ReturnType<PaseoApi["logs"]>>, index: number) =>
-  index >= 0 && items.slice(index + 1).some(item => (item.type === "error" || item.type === "assistant_message")
+  items.slice((index >= 0 ? index : items.map(item => item.type).lastIndexOf("user_message")) + 1).some(item => (item.type === "error" || item.type === "assistant_message")
     && limitText.test(item.message ?? item.text ?? ""));
 
-export function quota(usage: Usage[], model: Model, now: number, maxAge: number) {
+export function quota(usage: Usage[], model: Model, now: number, maxAge: number, limitPct = 100) {
   if (!model.quotaWindows.length) return { known: true, blocked: false, until: now };
   const reports = usage.filter(u => u.source === (model.quotaSource ?? model.provider));
   const report = reports[0];
@@ -52,7 +60,7 @@ export function quota(usage: Usage[], model: Model, now: number, maxAge: number)
   }
   const windows = model.quotaWindows.map(id => report.windows.find(w => w.id === id));
   if (windows.some(window => !window || !Number.isFinite(window.used))) return { known: false, blocked: true, until: now };
-  const exhausted = windows.filter(window => window && window.used >= 100);
+  const exhausted = windows.filter(window => window && window.used >= limitPct);
   return {
     known: true, blocked: exhausted.length > 0,
     until: Math.max(now, ...exhausted.map(w => w && Number.isFinite(w.reset) ? w.reset : now)),
@@ -77,7 +85,7 @@ export class Reconciler {
     if (job.phase !== phase) {
       this.log(job.project + "/" + job.role + " " + job.id + " " + phase);
       if (["retry limit reached", "awaiting launch receipt", "awaiting turn receipt", "missing session",
-        "session ownership conflict", "guarded gateway unavailable"].includes(phase)) {
+        "session ownership conflict"].includes(phase)) {
         this.notice(job.project, job.epoch + ":" + phase.replaceAll(" ", "-"), "critical",
           job.project + "/" + job.role + " " + phase);
       }
@@ -92,7 +100,7 @@ export class Reconciler {
   async validate() {
     const catalog = new Map<string, Awaited<ReturnType<PaseoApi["catalog"]>>>();
     const unavailable = new Set<string>();
-    for (const p of Object.values(this.config.projects)) if (p.kind === "managed") {
+    for (const p of Object.values(this.config.projects)) {
       for (const a of Object.values(p.agents)) for (const m of a.models) {
         if (!(await this.usable(catalog, m))) unavailable.add(m.provider);
       }
@@ -116,15 +124,14 @@ export class Reconciler {
     let usage: Promise<Usage[]> | undefined;
     const getUsage = () => usage ??= this.api.usage().catch(() => []);
     const quotaMaxAge = this.config.quotaMaxAgeSeconds * 1000;
-    const admissionSources = [...new Set(Object.values(this.config.projects).flatMap(p =>
-      p.kind === "observe" ? (p.admission ? p.quotaSources : []) :
-        Object.values(p.agents).flatMap(a => a.models.filter(m => m.quotaWindows.length)
-          .map(m => m.quotaSource ?? m.provider))))];
+    const quotaSources = [...new Set(Object.values(this.config.projects).flatMap(p =>
+      Object.values(p.agents).flatMap(a => a.models.filter(m => m.quotaWindows.length)
+        .map(m => m.quotaSource ?? m.provider))))];
     const getAdmissionUsage = async () => {
       const reports = await getUsage();
       const checkedAt = clock();
       if (checkedAt - this.lastUsageRefresh >= 180_000 &&
-          needsRefresh(reports, admissionSources, checkedAt, Math.min(300_000, quotaMaxAge))) {
+          needsRefresh(reports, quotaSources, checkedAt, Math.min(300_000, quotaMaxAge))) {
         this.lastUsageRefresh = checkedAt;
         usage = this.api.usage(true).catch(() => reports);
         return usage;
@@ -135,54 +142,6 @@ export class Reconciler {
     const getPending = () => pending ??= this.api.pending();
     for (const [name, p] of Object.entries(this.config.projects)) {
       try {
-        if (p.kind === "observe") {
-          const desiredState = () => this.store.get<Desired>("desired/" + name) ?? (p.enabled ? "running" : "stopped");
-          const desired = desiredState();
-          if (desired !== "running") {
-            publishAdmission(p, desired, [], now, quotaMaxAge);
-            this.store.set("status/" + name, { phase: desired, at: now });
-            continue;
-          }
-          const [agentResults, scheduleResults, quotaResults] = await Promise.all([
-            Promise.allSettled(p.labels.map(label => this.api.agents(p.root, label))),
-            Promise.allSettled(p.schedules.map(id => this.api.schedule(id))),
-            p.admission ? getAdmissionUsage() : p.quotaSources.length ? getUsage() : Promise.resolve([]),
-          ]);
-          let quotaAdmission: boolean | undefined;
-          if (p.admission) {
-            const history = this.store.get<Usage[][]>("usageHistory") ?? [];
-            const seen = new Set(history.at(-1)?.map(r => r.source + ":" + r.sampledAt));
-            if (quotaResults.some(r => r.available && !seen.has(r.source + ":" + r.sampledAt))) {
-              this.store.set("usageHistory", [...history.slice(-11), quotaResults]);
-            }
-            quotaAdmission = publishAdmission(p, desiredState(), quotaResults, clock(), quotaMaxAge, history);
-            if (quotaAdmission && desiredState() === "running") this.runCommand(name, p, clock());
-          }
-          const sessions = [...new Map(agentResults.flatMap(r => r.status === "fulfilled" ?
-            r.value.map(s => [s.id, s] as const) : [])).values()];
-          const schedules = scheduleResults.map((r, i) => r.status === "fulfilled" ? r.value :
-            { id: p.schedules[i], status: "unknown" });
-          const quota = p.quotaSources.map(source => {
-            const matches = quotaResults.filter(report => report.source === source);
-            return matches.length === 1 ? matches[0] : { source, available: false };
-          });
-          for (const report of quota) {
-            const threshold = p.admission?.usedPct ?? 100;
-            const status = !report.available ? "unknown" : "windows" in report &&
-              report.windows.some(w => ["five_hour", "weekly"].includes(w.id) && w.used >= threshold) ? "limited" : "available";
-            const key = "quotaStatus/" + name + "/" + report.source;
-            const previous = this.store.get<string>(key);
-            if (previous !== status) {
-              this.store.set(key, status);
-              if (previous !== undefined) this.notice(name, "quota:" + report.source + ":" + now,
-                status === "available" ? "info" : "warning", name + " " + report.source + " quota " + status);
-            }
-          }
-          const unknownLabels = p.labels.filter((_, i) => agentResults[i].status === "rejected");
-          this.store.set("status/" + name, { phase: "observing", at: now, sessions, schedules, quota, unknownLabels,
-            quotaAdmission });
-          continue;
-        }
         const desired = this.desired(name, p);
         const current = jobs(this.store, name);
         if (desired === "running" && (p.cadence !== "periodic" || p.heartbeat) && !current.some(main)) {
@@ -206,57 +165,11 @@ export class Reconciler {
         this.store.set("status/" + name, { phase, at: now });
       } finally {
         const notifier = new Notifier(this.store, p.root);
-        if (p.healthProbe && p.notifications?.enabled) {
-          try {
-            const result = await command(p.healthProbe, {}, p.root, 5_000);
-            if (result.code === 0) {
-              const alerts: unknown = JSON.parse(result.output);
-              const key = "healthProbeInitialized/" + name;
-              const initialized = this.store.get<boolean>(key);
-              if (!initialized) this.store.set(key, true);
-              if (Array.isArray(alerts)) for (const alert of alerts.slice(0, 12)) {
-                if (!alert || typeof alert.key !== "string" || !/^[\w.:-]{1,180}$/.test(alert.key) ||
-                    typeof alert.text !== "string" || Buffer.byteLength(alert.text) > 2048 ||
-                    !severities.includes(alert.severity)) continue;
-                const baseline = "healthProbeBaseline/" + name + "/" + alert.key;
-                if (!initialized) this.store.set(baseline, true);
-                else if (!this.store.get(baseline)) notifier.enqueue(name, p.notifications, alert);
-              }
-            }
-          } catch {
-            // Health probe data must not interrupt reconciliation.
-          }
-        }
         await notifier.drain(name, p.notifications);
       }
     }
   }
 
-  runCommand(name: string, p: ObservedProject, now: number) {
-    const runner = p.admission?.runner;
-    const record = "runner/" + name;
-    const previous = this.store.get<{ next: number; code?: number | null }>(record);
-    if (!runner || this.runningCommands.has(name) || (previous?.next ?? 0) > now) return;
-    const [exe, ...args] = runner.argv;
-    const next = now + runner.intervalSeconds * 1000;
-    this.store.set(record, { next, started: now });
-    this.runningCommands.add(name);
-    const child = spawn(exe, args, { cwd: p.root, detached: true, stdio: "ignore" });
-    const ended = (code: number | null) => {
-      this.runningCommands.delete(name);
-      try { this.store.set(record, { next, started: now, finished: Date.now(), code }); }
-      catch { return; } // the supervisor may already have closed its store
-      if (code !== 0) {
-        this.log(name + " guarded command failed (" + String(code) + ")");
-        this.notice(name, "runner-failed:" + Math.floor(now / 3_600_000), "critical", name + " guarded runner failed");
-      } else if (previous?.code !== undefined && previous.code !== 0) {
-        this.notice(name, "runner-recovered:" + now, "info", name + " guarded runner recovered");
-      }
-    };
-    child.once("error", () => ended(null));
-    child.once("exit", ended);
-    child.unref();
-  }
   async reconcile(job: Job, p: ManagedProject, now: number, getUsage: () => Promise<Usage[]>,
     getPending: PaseoApi["pending"], catalog: Map<string, Awaited<ReturnType<PaseoApi["catalog"]>>>) {
     const a = Object.hasOwn(p.agents, job.role) ? p.agents[job.role] : undefined;
@@ -268,6 +181,12 @@ export class Reconciler {
     }
     const session = current[0];
     if (session && !job.session) { job.session = session.id; save(this.store, job); }
+    if (session?.workspaceId && !session.archived && job.named !== session.id + ":" + title(job)) {
+      // Paseo names a new workspace after the branch, which makes every session look alike.
+      job.named = session.id + ":" + title(job);
+      save(this.store, job);
+      await this.api.renameWorkspace(session.workspaceId, title(job)).catch(() => {});
+    }
     const desired = this.desired(job.project, p);
     const heartbeat = main(job) ? p.heartbeat : undefined;
     if (heartbeat && session && desired !== "running") await this.disarm(job, session);
@@ -319,13 +238,18 @@ export class Reconciler {
       if (!job.op.acknowledged && markerIndex === -1 && !session.archived && !terminal(session.status)) {
         return this.phase(job, "awaiting turn receipt");
       }
-      const invalid = !session.archived && !terminal(session.status) && job.model && !(await this.matches(session.id, job.model));
-      if (limited || terminal(session.status) || session.archived || job.interrupted || invalid) {
+      // Settings that drifted during a finished turn are corrected before the next turn by replacing the session.
+      if (limited || terminal(session.status) || session.archived || job.interrupted) {
         if (limited && job.model) {
           this.notice(job.project, "limit:" + job.op.marker.match(/[a-f0-9-]{36}/)?.[0], "warning",
             job.project + "/" + job.role + " hit the " + job.model.provider + " limit");
-          // A textual error rarely identifies a reliable quota bucket. Wait on that provider.
-          this.store.set("cooldown/" + (job.model.quotaSource ?? job.model.provider), now + a.retrySeconds * 1000);
+          // A textual error rarely identifies a reliable quota bucket. Wait on that provider: until the reset of
+          // its nearly exhausted windows when the usage report shows one, otherwise for the retry interval.
+          const source = job.model.quotaSource ?? job.model.provider;
+          const reports = (await getUsage()).filter(u => u.source === source);
+          const resets = reports.length === 1 ? reports[0].windows
+            .filter(w => w.used >= 90 && Number.isFinite(w.reset) && w.reset > now).map(w => w.reset) : [];
+          this.store.set("cooldown/" + source, Math.max(now + a.retrySeconds * 1000, ...resets));
         } else {
           if (["error", "failed", "crashed"].includes(session.status)) {
             this.notice(job.project, "stopped:" + job.op.marker.match(/[a-f0-9-]{36}/)?.[0], "warning",
@@ -342,6 +266,11 @@ export class Reconciler {
         job.attempts = 0;
         job.due = session.updatedAt + a.idleSeconds * 1000;
         if (!main(job) || (p.cadence !== "continuous" && !heartbeat)) job.finished = true;
+        if (job.finished && job.parent && this.desired(job.project, p) === "running") {
+          // Best effort: the parent also sees the result in the checkpoint and in `status`.
+          await this.api.send(job.parent, "[orchestrator] Delegated " + job.role + " job " + job.id + " finished (session " +
+            session.id + ")." + (a.checkpoint ? " Result: " + a.checkpoint.replaceAll("{job}", job.id) : "")).catch(() => {});
+        }
         return this.phase(job, job.finished ? "complete" : "idle grace");
       }
     }
@@ -363,17 +292,17 @@ export class Reconciler {
     for (const model of a.models) {
       if (!(await this.usable(catalog, model))) continue;
       if ((this.store.get<number>("cooldown/" + (model.quotaSource ?? model.provider)) ?? 0) > now) continue;
-      const result = quota(model.quotaWindows.length ? await getUsage() : [], model, now, this.config.quotaMaxAgeSeconds * 1000);
+      const result = quota(model.quotaWindows.length ? await getUsage() : [], model, now, this.config.quotaMaxAgeSeconds * 1000,
+        a.quotaLimitPct);
       if (!result.blocked) available.push(model);
     }
     if (!available.length) {
       if (heartbeat && session) await this.disarm(job, session);
       return this.phase(job, "waiting for available model or quota");
     }
-    const model = available.find(m => job.model && isDeepStrictEqual(m, job.model)) ?? available[0];
-    if (p.gateway && (await command(p.gateway, { operation: "probe" }, p.root, 10_000)).code !== 0) {
-      return this.phase(job, "guarded gateway unavailable");
-    }
+    // Always the best available candidate: a job that fell back returns to its preferred model at the next turn
+    // boundary once that model has quota again (cooldowns and quota windows keep this from flapping).
+    const model = available[0];
     let replace = !session || session.archived || terminal(session.status);
     if (session && !replace) {
       const actual = await this.api.inspect(session.id);
@@ -403,6 +332,8 @@ export class Reconciler {
       const live = (await this.api.agents(p.root, "orchestrator_job=" + job.epoch))[0];
       if (live && live.status !== "idle" && !terminal(live.status)) return this.phase(job, "waiting for session to settle");
       await this.api.archive(session.id);
+      // The replaced session had its own workspace; leaving it open clutters Paseo with look-alike entries.
+      if (session.workspaceId) await this.api.archiveWorkspace(session.workspaceId).catch(() => {});
     }
     if (!replace && session) {
       const live = (await this.api.agents(p.root, "orchestrator_job=" + job.epoch))[0];
@@ -433,17 +364,7 @@ export class Reconciler {
     const previousModel = job.model;
     job.model = model;
     this.phase(job, replace ? "launch requested" : "turn requested");
-    if (p.gateway) {
-      const result = await command(p.gateway, { operation: job.op.type, model, epoch: job.epoch, id: session?.id,
-        role: job.role, title: job.project + " / " + job.role, prompt }, p.root, 60_000);
-      if (result.code === 75) {
-        job.op = undefined;
-        job.model = previousModel;
-        job.due = now + a.retrySeconds * 1000;
-        return this.phase(job, "guarded gateway deferred");
-      }
-      if (result.code !== 0) throw Error("Guarded gateway response unavailable");
-    } else if (replace) await this.api.create(p.root, model, job.epoch, job.project + " / " + job.role, prompt);
+    if (replace) await this.api.create(p.root, model, job.epoch, title(job), prompt);
     else if (session) await this.api.send(session.id, prompt);
     if (previousModel && modelKey(previousModel) !== modelKey(model)) {
       this.notice(job.project, "switch:" + job.epoch, "warning", job.project + "/" + job.role + " switched from " +

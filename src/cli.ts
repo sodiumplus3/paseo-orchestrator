@@ -39,7 +39,7 @@ function ownsLock() {
 function topology(config: Config) {
   return JSON.stringify({ home: config.home, host: config.host,
     projects: Object.entries(config.projects).sort(([a], [b]) => a.localeCompare(b))
-      .map(([name, p]) => [name, p.kind, p.root, p.kind === "managed" ? [p.cadence, p.entrypoint, p.heartbeat, p.gateway] : null]) });
+      .map(([name, p]) => [name, p.root, p.cadence, p.entrypoint, p.heartbeat]) });
 }
 
 async function supervise(store: Store) {
@@ -105,7 +105,7 @@ async function supervise(store: Store) {
 
 function managed(config: Config, name: string): ManagedProject {
   const p = Object.hasOwn(config.projects, name) ? config.projects[name] : undefined;
-  if (p?.kind !== "managed") throw Error("Unknown managed project");
+  if (!p) throw Error("Unknown project");
   return p;
 }
 
@@ -149,7 +149,7 @@ function enqueue(store: Store, config: Config, name: string) {
 async function run() {
   if (extra.length) throw Error("Unexpected positional arguments");
   if (command === "help") {
-    console.log("agent-orchestrator [--config file] <start|serve|stop|pause|resume|status|reload|logs|validate|shutdown|delegate|trigger|retry|notify> [--project id]");
+    console.log("paseo-orchestrator [--config file] <start|serve|stop|pause|resume|status|reload|logs|validate|shutdown|delegate|trigger|retry|notify> [--project id]");
     return;
   }
   const config = loadConfig(file);
@@ -212,7 +212,6 @@ async function run() {
         emit({ supervisor: ownsLock() ? (live(service) ? service : "unresponsive") : "offline", reload: store.get("reloadResult"),
           projects: Object.fromEntries(Object.entries(config.projects).filter(([n]) => !name || name === n).map(([n, p]) =>
             [n, { desired: store.get("desired/" + n) ?? (p.enabled ? "running" : "stopped"), observed: store.get("status/" + n),
-              runner: store.get("runner/" + n),
               jobs: jobs(store, n).map(({ id, role, session, phase, finished, model, parent }) =>
                 ({ id, role, session, phase, finished, model, parent })) }])),
         });
