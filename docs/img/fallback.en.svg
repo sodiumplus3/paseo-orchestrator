@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 534" width="980" height="534" role="img" aria-label="Timeline of one job falling back across three model candidates and returning">
+<title>Timeline of one job falling back across three model candidates and returning</title>
+<defs><pattern id="hatch0" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#F5F3FF"/><rect width="3" height="8" fill="#DDD6FE"/></pattern><pattern id="hatch1" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#EFF6FF"/><rect width="3" height="8" fill="#BFDBFE"/></pattern><pattern id="hatch2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ECFDF5"/><rect width="3" height="8" fill="#A7F3D0"/></pattern><marker id="a0F172A" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0F172A"/></marker><pattern id="hatchL" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#F1F5F9"/><rect width="3" height="8" fill="#94A3B8"/></pattern><filter id="shadow" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.07"/></filter></defs>
+<rect width="980" height="534" rx="16" fill="#F8FAFC"/>
+<text x="40" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="22" font-weight="700" fill="#0F172A" text-anchor="start">Usage limits: fall back, wait, resume, return</text>
+<text x="40" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13.5" font-weight="400" fill="#475569" text-anchor="start">One job over a day. Candidates are tried top to bottom; the job always returns to the best one that has quota.</text>
+<line x1="200" y1="116" x2="200" y2="314" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<text x="200" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">9:00</text>
+<line x1="323.3333333333333" y1="116" x2="323.3333333333333" y2="314" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<text x="323.3333333333333" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">11:00</text>
+<line x1="446.66666666666663" y1="116" x2="446.66666666666663" y2="314" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<text x="446.66666666666663" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">13:00</text>
+<line x1="570" y1="116" x2="570" y2="314" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<text x="570" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">15:00</text>
+<line x1="693.3333333333333" y1="116" x2="693.3333333333333" y2="314" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<text x="693.3333333333333" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">17:00</text>
+<line x1="816.6666666666666" y1="116" x2="816.6666666666666" y2="314" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<text x="816.6666666666666" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">19:00</text>
+<line x1="940" y1="116" x2="940" y2="314" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<text x="940" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">21:00</text>
+<text x="40" y="148" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#0F172A" text-anchor="start">claude/opus</text>
+<text x="40" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="start">1st choice</text>
+<rect x="200" y="132" width="740" height="34" rx="8" fill="#F1F5F9" stroke="none" stroke-width="1.5"/>
+<text x="40" y="210" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#0F172A" text-anchor="start">antigravity/gemini</text>
+<text x="40" y="228" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="start">2nd choice</text>
+<rect x="200" y="194" width="740" height="34" rx="8" fill="#F1F5F9" stroke="none" stroke-width="1.5"/>
+<text x="40" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#0F172A" text-anchor="start">codex/gpt</text>
+<text x="40" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="start">3rd choice</text>
+<rect x="200" y="256" width="740" height="34" rx="8" fill="#F1F5F9" stroke="none" stroke-width="1.5"/>
+<rect x="200" y="132" width="92.5" height="34" rx="8" fill="#7C3AED" stroke="none" stroke-width="1.5"/>
+<rect x="292.5" y="132" width="215.83333333333331" height="34" rx="8" fill="url(#hatch0)" stroke="#DDD6FE" stroke-width="1.2"/>
+<rect x="292.5" y="194" width="92.5" height="34" rx="8" fill="#2563EB" stroke="none" stroke-width="1.5"/>
+<rect x="385" y="194" width="215.83333333333326" height="34" rx="8" fill="url(#hatch1)" stroke="#BFDBFE" stroke-width="1.2"/>
+<rect x="385" y="256" width="61.66666666666663" height="34" rx="8" fill="#059669" stroke="none" stroke-width="1.5"/>
+<rect x="446.66666666666663" y="256" width="246.66666666666663" height="34" rx="8" fill="url(#hatch2)" stroke="#A7F3D0" stroke-width="1.2"/>
+<rect x="508.3333333333333" y="132" width="80.16666666666669" height="34" rx="8" fill="#7C3AED" stroke="none" stroke-width="1.5"/>
+<rect x="588.5" y="132" width="228.16666666666663" height="34" rx="8" fill="url(#hatch0)" stroke="#DDD6FE" stroke-width="1.2"/>
+<rect x="600.8333333333333" y="194" width="104.83333333333326" height="34" rx="8" fill="#2563EB" stroke="none" stroke-width="1.5"/>
+<rect x="705.6666666666665" y="194" width="203.5000000000001" height="34" rx="8" fill="url(#hatch1)" stroke="#BFDBFE" stroke-width="1.2"/>
+<rect x="705.6666666666665" y="256" width="141.83333333333348" height="34" rx="8" fill="#059669" stroke="none" stroke-width="1.5"/>
+<rect x="847.5" y="132" width="92.5" height="34" rx="8" fill="#7C3AED" stroke="none" stroke-width="1.5"/>
+<path d="M292.5 166 L292.5 194" fill="none" stroke="#0F172A" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a0F172A)"/>
+<path d="M385 228 L385 256" fill="none" stroke="#0F172A" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a0F172A)"/>
+<path d="M705.6666666666665 228 L705.6666666666665 256" fill="none" stroke="#0F172A" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a0F172A)"/>
+<path d="M847.5 256 L847.5 166" fill="none" stroke="#0F172A" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a0F172A)"/>
+<path d="M285.5 129 L299.5 129 L292.5 141 z" fill="#DC2626"/>
+<path d="M378 191 L392 191 L385 203 z" fill="#DC2626"/>
+<path d="M439.66666666666663 253 L453.66666666666663 253 L446.66666666666663 265 z" fill="#DC2626"/>
+<path d="M581.5 129 L595.5 129 L588.5 141 z" fill="#DC2626"/>
+<path d="M698.6666666666665 191 L712.6666666666665 191 L705.6666666666665 203 z" fill="#DC2626"/>
+<rect x="446.66666666666663" y="116" width="61.666666666666686" height="198" rx="6" fill="#0F172A" stroke="none" stroke-width="1.5" opacity="0.06"/>
+<rect x="588.5" y="116" width="12.333333333333258" height="198" rx="6" fill="#0F172A" stroke="none" stroke-width="1.5" opacity="0.06"/>
+<rect x="40" y="366" width="216" height="124" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="62" cy="390" r="11" fill="#0F172A" stroke="none" stroke-width="2"/>
+<text x="62" y="394.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="80" y="395" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Limit hit mid-turn</text>
+<text x="54" y="418" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">The error is recognised. The</text>
+<text x="54" y="434" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">model is skipped while its usage</text>
+<text x="54" y="450" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">window is full, else retried</text>
+<text x="54" y="466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">after retrySeconds.</text>
+<circle cx="292.5" cy="104" r="10" fill="#0F172A" stroke="none" stroke-width="2"/>
+<text x="292.5" y="108.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<rect x="268" y="366" width="216" height="124" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="290" cy="390" r="11" fill="#0F172A" stroke="none" stroke-width="2"/>
+<text x="290" y="394.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="308" y="395" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Fall back with a handoff</text>
+<text x="282" y="418" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">A new session on the next</text>
+<text x="282" y="434" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">candidate gets the role prompt,</text>
+<text x="282" y="450" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">the checkpoint path and the</text>
+<text x="282" y="466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">task.</text>
+<circle cx="385" cy="104" r="10" fill="#0F172A" stroke="none" stroke-width="2"/>
+<text x="385" y="108.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<rect x="496" y="366" width="216" height="124" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="518" cy="390" r="11" fill="#0F172A" stroke="none" stroke-width="2"/>
+<text x="518" y="394.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="536" y="395" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Everything exhausted</text>
+<text x="510" y="418" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">The job waits. Nothing is sent.</text>
+<text x="510" y="434" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">Usage is re-read every tick</text>
+<text x="510" y="450" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">until a window resets.</text>
+<circle cx="477.5" cy="104" r="10" fill="#0F172A" stroke="none" stroke-width="2"/>
+<text x="477.5" y="108.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<rect x="724" y="366" width="216" height="124" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="746" cy="390" r="11" fill="#0F172A" stroke="none" stroke-width="2"/>
+<text x="746" y="394.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="764" y="395" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Return to the best</text>
+<text x="738" y="418" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">When a better candidate has</text>
+<text x="738" y="434" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">quota again, the job moves back</text>
+<text x="738" y="450" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">at a turn boundary (after</text>
+<text x="738" y="466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.6" font-weight="400" fill="#475569" text-anchor="start">switchBackSeconds).</text>
+<circle cx="847.5" cy="104" r="10" fill="#0F172A" stroke="none" stroke-width="2"/>
+<text x="847.5" y="108.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<rect x="770" y="34" width="22" height="14" rx="4" fill="#7C3AED" stroke="none" stroke-width="1.5"/>
+<text x="798" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">running</text>
+<rect x="852" y="34" width="22" height="14" rx="4" fill="url(#hatchL)"/>
+<text x="880" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">no quota</text>
+<path d="M770 58 L784 58 L777 69 z" fill="#DC2626"/>
+<text x="798" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">limit hit</text>
+</svg>

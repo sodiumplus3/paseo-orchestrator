@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 528" width="980" height="528" role="img" aria-label="The five steps of one reconcile tick">
+<title>The five steps of one reconcile tick</title>
+<defs><marker id="a7C3AED" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7C3AED"/></marker><filter id="shadow" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.07"/></filter></defs>
+<rect width="980" height="528" rx="16" fill="#F8FAFC"/>
+<text x="40" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="22" font-weight="700" fill="#0F172A" text-anchor="start">One reconcile tick, for every job</text>
+<text x="40" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13.5" font-weight="400" fill="#475569" text-anchor="start">Every 30 seconds the Orchestrator compares what should be running with what Paseo reports, and acts only on the difference.</text>
+<rect x="40" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="66" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="66" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="88" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">Observe</text>
+<text x="54" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">Where is this job's</text>
+<text x="54" y="187" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">session?</text>
+<rect x="50" y="214" width="148" height="30" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="60" y="233" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">found by its label</text>
+<rect x="50" y="252" width="148" height="46" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="60" y="271" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">adopt a launch whose</text>
+<text x="60" y="287" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">reply was lost</text>
+<rect x="50" y="306" width="148" height="46" rx="8" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="60" y="325" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">no proof yet → do not</text>
+<text x="60" y="341" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">relaunch</text>
+<path d="M210 134 L221 134" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#a7C3AED)"/>
+<rect x="223" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="249" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="249" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="271" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">Guard</text>
+<text x="237" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">May it run right now?</text>
+<rect x="233" y="197" width="148" height="46" rx="8" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+<text x="243" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#DC2626" text-anchor="start">paused → let the turn</text>
+<text x="243" y="232" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#DC2626" text-anchor="start">finish</text>
+<rect x="233" y="251" width="148" height="30" rx="8" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+<text x="243" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#DC2626" text-anchor="start">stopped → interrupt</text>
+<rect x="233" y="289" width="148" height="46" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="243" y="308" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">permission asked →</text>
+<text x="243" y="324" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">deny or wait</text>
+<path d="M393 134 L404 134" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#a7C3AED)"/>
+<rect x="406" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="432" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="432" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="454" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">Judge</text>
+<text x="420" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">How did the last turn</text>
+<text x="420" y="187" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">end?</text>
+<rect x="416" y="214" width="148" height="46" rx="8" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="426" y="233" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">still running → leave</text>
+<text x="426" y="249" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">it alone</text>
+<rect x="416" y="268" width="148" height="46" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="426" y="287" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">limit error → try the</text>
+<text x="426" y="303" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">next model</text>
+<rect x="416" y="322" width="148" height="46" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="426" y="341" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">crashed → retry with</text>
+<text x="426" y="357" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">backoff</text>
+<rect x="416" y="376" width="148" height="46" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="426" y="395" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">finished → idle grace</text>
+<text x="426" y="411" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">/ done</text>
+<path d="M576 134 L587 134" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#a7C3AED)"/>
+<rect x="589" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="615" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="615" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="637" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">Choose</text>
+<text x="603" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">Which model can take</text>
+<text x="603" y="187" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">the next turn?</text>
+<rect x="599" y="214" width="148" height="46" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="609" y="233" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">first candidate with</text>
+<text x="609" y="249" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">quota</text>
+<rect x="599" y="268" width="148" height="30" rx="8" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="609" y="287" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">quota full → skip it</text>
+<rect x="599" y="306" width="148" height="46" rx="8" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="609" y="325" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">none left → wait for</text>
+<text x="609" y="341" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">a reset</text>
+<path d="M759 134 L770 134" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#a7C3AED)"/>
+<rect x="772" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="798" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="798" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="820" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">Act</text>
+<text x="786" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">Same session, or a new</text>
+<text x="786" y="187" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">one?</text>
+<rect x="782" y="214" width="148" height="46" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="792" y="233" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">settings match → send</text>
+<text x="792" y="249" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">“continue”</text>
+<rect x="782" y="268" width="148" height="46" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="792" y="287" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">drifted or switched →</text>
+<text x="792" y="303" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">new session</text>
+<rect x="782" y="322" width="148" height="46" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="792" y="341" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">hand off: prompt,</text>
+<text x="792" y="357" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">checkpoint, task</text>
+<rect x="40" y="448" width="18" height="18" rx="5" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="66" y="462" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">normal path</text>
+<rect x="158.6" y="448" width="18" height="18" rx="5" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="184.6" y="462" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">recovery</text>
+<rect x="257.4" y="448" width="18" height="18" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="283.4" y="462" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">wait — nothing is sent</text>
+<rect x="454.4999999999999" y="448" width="18" height="18" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+<text x="480.4999999999999" y="462" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">operator control</text>
+<text x="40" y="498" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13" font-weight="600" fill="#7C3AED" text-anchor="start">A healthy running turn is never interrupted or re-prompted.</text>
+</svg>

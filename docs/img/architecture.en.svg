@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 660" width="980" height="660" role="img" aria-label="Architecture: you, the Paseo daemon, the Orchestrator and your project repository">
+<title>Architecture: you, the Paseo daemon, the Orchestrator and your project repository</title>
+<defs><marker id="aBFDBFE" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#BFDBFE"/></marker><marker id="a475569" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#475569"/></marker><marker id="a7C3AED" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7C3AED"/></marker><marker id="a2563EB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2563EB"/></marker><marker id="a059669" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#059669"/></marker><filter id="shadow" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.07"/></filter></defs>
+<rect width="980" height="660" rx="16" fill="#F8FAFC"/>
+<text x="40" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="22" font-weight="700" fill="#0F172A" text-anchor="start">Who does what</text>
+<text x="40" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13.5" font-weight="400" fill="#475569" text-anchor="start">Paseo runs the agents. The Orchestrator keeps them running. Your project owns the thinking.</text>
+<rect x="40" y="96" width="900" height="62" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="74" cy="127" r="15" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2"/>
+<circle cx="74" cy="122" r="5" fill="#94A3B8" stroke="none" stroke-width="2"/>
+<path d="M64 136 q10 -11 20 0" fill="none" stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round"/>
+<text x="102" y="122" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="15" font-weight="700" fill="#0F172A" text-anchor="start">You</text>
+<text x="102" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">talk to the main agent, steer with the CLI — nothing else is required</text>
+<rect x="40" y="204" width="520" height="300" rx="14" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="40" y="204" width="520" height="44" rx="14" fill="#EFF6FF" stroke="none" stroke-width="1.5"/>
+<rect x="40" y="232" width="520" height="16" rx="0" fill="#EFF6FF" stroke="none" stroke-width="1.5"/>
+<text x="60" y="232" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16" font-weight="700" fill="#2563EB" text-anchor="start">Paseo daemon</text>
+<text x="540" y="232" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#2563EB" text-anchor="end">runs the LLM sessions</text>
+<rect x="64" y="268" width="472" height="74" rx="12" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+<text x="84" y="297" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="15" font-weight="700" fill="#0F172A" text-anchor="start">Main agent</text>
+<text x="84" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">long-lived session · decides direction · delegates work</text>
+<rect x="438" y="280" width="82" height="24" rx="12" fill="#EFF6FF" stroke="none" stroke-width="1.5"/>
+<text x="479" y="297" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="600" fill="#2563EB" text-anchor="middle">entrypoint</text>
+<rect x="64" y="372" width="152" height="58" rx="10" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.5"/>
+<text x="140" y="396" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13" font-weight="600" fill="#0F172A" text-anchor="middle">sub-agent</text>
+<text x="140" y="415" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">researcher</text>
+<path d="M140 342 L140 370" fill="none" stroke="#BFDBFE" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#aBFDBFE)"/>
+<rect x="224" y="372" width="152" height="58" rx="10" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.5"/>
+<text x="300" y="396" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13" font-weight="600" fill="#0F172A" text-anchor="middle">sub-agent</text>
+<text x="300" y="415" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">worker</text>
+<path d="M300 342 L300 370" fill="none" stroke="#BFDBFE" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#aBFDBFE)"/>
+<rect x="384" y="372" width="152" height="58" rx="10" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.5"/>
+<text x="460" y="396" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13" font-weight="600" fill="#0F172A" text-anchor="middle">sub-agent</text>
+<text x="460" y="415" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#94A3B8" text-anchor="middle">reviewer</text>
+<path d="M460 342 L460 370" fill="none" stroke="#BFDBFE" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#aBFDBFE)"/>
+<text x="300" y="452" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="middle">separate sessions · one task each · role names are yours to define</text>
+<line x1="64" y1="466" x2="536" y2="466" stroke="#BFDBFE" stroke-width="1.5"/>
+<text x="300" y="488" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12" font-weight="400" fill="#2563EB" text-anchor="middle">sessions · heartbeats · schedules · permissions · usage reports</text>
+<rect x="620" y="204" width="320" height="300" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="620" y="204" width="320" height="44" rx="14" fill="#F5F3FF" stroke="none" stroke-width="1.5"/>
+<rect x="620" y="232" width="320" height="16" rx="0" fill="#F5F3FF" stroke="none" stroke-width="1.5"/>
+<text x="640" y="232" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16" font-weight="700" fill="#7C3AED" text-anchor="start">Orchestrator</text>
+<text x="920" y="232" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#7C3AED" text-anchor="end">always on · no LLM</text>
+<circle cx="646" cy="276" r="4.5" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="662" y="281" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#0F172A" text-anchor="start">Apply model, effort and mode — and verify</text>
+<circle cx="646" cy="309" r="4.5" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="662" y="314" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#0F172A" text-anchor="start">Track quota, fall back, wait, resume</text>
+<circle cx="646" cy="342" r="4.5" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="662" y="347" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#0F172A" text-anchor="start">Recover crashed or lost sessions</text>
+<circle cx="646" cy="375" r="4.5" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="662" y="380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#0F172A" text-anchor="start">Answer permission requests by policy</text>
+<circle cx="646" cy="408" r="4.5" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="662" y="413" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#0F172A" text-anchor="start">Launch delegated jobs, report back</text>
+<circle cx="646" cy="441" r="4.5" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="662" y="446" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#0F172A" text-anchor="start">Notify a person only when stuck</text>
+<rect x="640" y="464" width="280" height="26" rx="8" fill="#F5F3FF" stroke="none" stroke-width="1.5"/>
+<text x="780" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.5" font-weight="600" fill="#7C3AED" text-anchor="middle">state in SQLite · reconciles every 30 s</text>
+<path d="M300 158 L300 202" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a475569)"/>
+<rect x="215.5" y="170" width="169" height="22" rx="6" fill="#F8FAFC" stroke="none" stroke-width="1.5"/>
+<text x="300" y="185" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12" font-weight="500" fill="#475569" text-anchor="middle">instructions, questions</text>
+<path d="M780 158 L780 202" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a475569)"/>
+<rect x="643" y="171" width="274" height="21" rx="6" fill="#F8FAFC" stroke="none" stroke-width="1.5"/>
+<text x="780" y="185" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="500" fill="#475569" text-anchor="middle">start · pause · resume · stop · status</text>
+<path d="M620 290 L562 290" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a7C3AED)"/>
+<rect x="552" y="262" width="76" height="21" rx="6" fill="#F8FAFC" stroke="none" stroke-width="1.5"/>
+<text x="590" y="276" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="500" fill="#7C3AED" text-anchor="middle">paseo CLI</text>
+<path d="M560 322 L618 322" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a2563EB)"/>
+<rect x="555.5" y="330" width="69" height="21" rx="6" fill="#F8FAFC" stroke="none" stroke-width="1.5"/>
+<text x="590" y="344" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="500" fill="#2563EB" text-anchor="middle">delegate</text>
+<rect x="40" y="548" width="900" height="78" rx="14" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="60" y="580" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="15" font-weight="700" fill="#059669" text-anchor="start">Your project repository</text>
+<text x="60" y="603" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">domain knowledge lives here — the Orchestrator has none</text>
+<rect x="441" y="573" width="200" height="28" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="541" y="592" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#059669" text-anchor="middle">orchestrator/config.yaml</text>
+<rect x="651" y="573" width="111" height="28" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="706.5" y="592" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#059669" text-anchor="middle">prompts/*.md</text>
+<rect x="772" y="573" width="148" height="28" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="846" y="592" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#059669" text-anchor="middle">checkpoint · wiki</text>
+<path d="M300 504 L300 546" fill="none" stroke="#059669" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a059669)" marker-start="url(#a059669)"/>
+<rect x="252.5" y="515" width="95" height="22" rx="6" fill="#F8FAFC" stroke="none" stroke-width="1.5"/>
+<text x="300" y="530" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12" font-weight="500" fill="#059669" text-anchor="middle">read · write</text>
+<path d="M780 546 L780 506" fill="none" stroke="#059669" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a059669)"/>
+<rect x="692" y="515" width="176" height="22" rx="6" fill="#F8FAFC" stroke="none" stroke-width="1.5"/>
+<text x="780" y="530" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12" font-weight="500" fill="#059669" text-anchor="middle">reads config and prompts</text>
+</svg>

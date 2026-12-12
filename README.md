@@ -1,137 +1,252 @@
 # Paseo Orchestrator
 
-> 非公式のプロジェクトです。Paseo の開発元とは関係ありません。
+English | [日本語](README.ja.md)
 
-Paseo daemon 上のエージェントを無人で動かし続けるための、LLM に依存しない常駐プロセス（TypeScript、Node.js 22.18 以降）。
-LLM の実行・会話・Heartbeat・Scheduler は Paseo が担い、Orchestrator は「あるべき稼働状態」と実際の状態を照合して、
-必要なときだけ Paseo CLI を呼ぶ。ドメイン固有の処理は持たない（研究方針・プロンプト・知識は各プロジェクト側）。
+> Unofficial. Not affiliated with the makers of Paseo.
 
-| 層 | 役割 |
-| --- | --- |
-| Paseo daemon | エージェント実行、セッション、Heartbeat、Scheduler、エージェント間通信 |
-| Orchestrator | モデル選択、利用枠、異常復旧、承認待ちの処理、稼働制御 |
-| メインエージェント | 方針決定、委譲、自律ループの継続（役割名は設定で自由に決める） |
-| サブエージェント | 調査・実装・レビューなど。Paseo 上の独立セッション |
+A small always-on process that keeps [Paseo](https://paseo.sh) agents working unattended. It contains no LLM. Paseo
+runs the sessions; the Orchestrator makes sure the right ones exist, on the right model, and brings them back when a
+usage limit, a crash or a lost connection stops them.
 
-## 使い方
+It knows nothing about your domain. Research direction, prompts and knowledge stay in your project.
+
+![Who does what: you, the Paseo daemon, the Orchestrator and your project repository](docs/img/architecture.en.svg)
+
+## What it does
+
+- **Applies the model you configured, and checks it.** Provider, model, reasoning effort and permission mode are set
+  at launch and compared with what Paseo reports before every turn. A session that drifted is replaced.
+- **Lives with usage limits.** Candidates are tried in order. A model whose quota window is full is skipped; when every
+  candidate is exhausted the job waits and resumes by itself when a window resets.
+- **Recovers.** Crashed turns are retried with backoff. A launch or message whose reply was lost is looked up in Paseo
+  before anything is sent again, so work is not started twice.
+- **Answers permission requests by policy**, so an unattended agent does not sit waiting for a person.
+- **Runs delegated work.** The main agent asks for a role and a task; the Orchestrator launches the session, applies
+  the same policy and tells the main agent when it is done.
+- **Stays out of the way.** A healthy running turn is never interrupted or re-prompted. People talk to the main agent
+  directly; that does not pause anything. Only `pause` and `stop` do.
+
+## Quick start
+
+Requires Node.js 22.18 or later and the `paseo` CLI on `PATH`.
 
 ```sh
-npm ci --ignore-scripts && npm run check && npm test
-alias orch='node /path/to/paseo-orchestrator/src/cli.ts'    # 既定で ./config.yaml。別ファイルは --config
-orch validate        # 設定と、daemon のモデル・推論強度・モードとの整合を検査
-orch start           # 常駐プロセスを起動（launchd などからは `serve` をフォアグラウンドで）
-orch status [--project ID]
+git clone git@github.com:sodiumplus3/paseo-orchestrator.git && cd paseo-orchestrator
+npm ci --ignore-scripts
+npm run check && npm test
+
+alias orch='node /path/to/paseo-orchestrator/src/cli.ts'   # reads ./config.yaml; use --config for another file
+orch validate     # checks the config against the daemon's real models, efforts and modes
+orch start        # starts the background process (use `serve` under launchd/systemd)
+orch status
 ```
 
-| コマンド | 動作 |
-| --- | --- |
-| `start [--project ID]` / `serve` | 常駐プロセスを起動。`--project` 指定でそのプロジェクトを running にする |
-| `pause` / `resume [--project ID]` | 実行中のターンは終わらせ、以後の起動・送信を止める / 再開 |
-| `stop [--project ID]` | 実行中のターンを中断して停止状態を保存 |
-| `status` / `logs` | 稼働状態・ジョブ・セッション ID・使用中モデル / 直近ログ |
-| `reload` | 設定とプロンプトを再検証して反映（結果は `status` の `reload`） |
-| `shutdown` | 常駐プロセスを終了（セッションは止めない。止めるなら先に `stop`） |
-| `delegate --project ID --role ROLE --key KEY --task-file PATH` | メインエージェントからの委譲。親は `PASEO_AGENT_ID` か `--parent` |
-| `trigger --project ID --key KEY [--task-file PATH]` | `once` / `periodic` の単発実行。同じキーは同じジョブを返す |
-| `retry --project ID --job ID` | 再試行上限に達したジョブを再開 |
-| `notify --project ID` | 標準入力の JSON（key, severity, text）を通知キューへ |
-
-状態とログは設定ファイルの隣の `.runtime/<設定ファイル名>/`（SQLite）。人間は Paseo アプリからメインセッションに直接指示する。
-人間のメッセージで自律運転は止まらない。止めるのは `pause` / `stop` だけ。
-
-## 設定
-
-継承は **共通 `defaults` → プロジェクト `policy` → エージェント `policy`**。省略は上位を継承、配列（`models` など）は全体を置換。
-未知のキー、存在しないモデル・推論強度・モードはエラーにし、黙って既定値に置き換えない。
+Add a project by pointing the common config at the project's own file:
 
 ```yaml
-# config.yaml（共通）
+# config.yaml (common)
 reconcileSeconds: 30
+
+providers:                 # default mode per provider
+  claude:      { mode: auto }
+  codex:       { mode: auto-review }
+
 defaults:
+  thinking: high
   idleSeconds: 300
-  permissions: {default: deny}
+  permissions: { default: deny }
   models:
-    - {provider: claude, model: claude-opus-5-5, thinking: high, mode: auto, priority: 10}
-    - {provider: codex, model: gpt-6.2-sol, thinking: high, mode: full-access, priority: 20}
+    - claude/claude-opus-5-5
+    - codex/gpt-6.2-sol
+
 projects:
-  dexbot: ../dexbot/orchestrator/config.yaml
+  myproject: ../myproject/orchestrator/config.yaml
 ```
 
 ```yaml
-# <project>/orchestrator/config.yaml
-root: ..                 # プロジェクトの作業ディレクトリ（この設定ファイルからの相対）
+# myproject/orchestrator/config.yaml
+root: ..                   # the project's working directory, relative to this file
 enabled: true
-entrypoint: coordinator
-cadence: continuous      # continuous | once | periodic
+entrypoint: coordinator    # the main agent
+cadence: continuous        # continuous | once | periodic
 maxWorkers: 3
+
 agents:
   coordinator:
-    prompt: prompts/coordinator.md          # 設定ファイルからの相対
-    checkpoint: wiki/checkpoint.md          # root からの相対。{job} はジョブ ID
+    prompt: prompts/coordinator.md      # relative to this file
+    checkpoint: wiki/checkpoint.md      # relative to root; {job} expands to the job id
+    models:                             # fallback order, top to bottom
+      - claude/claude-fable-5-2
+      - claude/claude-opus-5-5
+      - codex/gpt-6.2-sol
   reviewer:
     prompt: prompts/reviewer.md
-    policy:
-      models:
-        - {provider: codex, model: gpt-6.2-sol, thinking: high, mode: full-access, priority: 10}
+    checkpoint: wiki/jobs/{job}.md
 ```
 
-- `models`: `priority` の小さい順。任意で `quotaSource`（既定はプロバイダー名）と `quotaWindows`（既定 `[five_hour, weekly]`。
-  モデル別枠は `weekly_model_fable` のように追加。`[]` で枠を見ない）。
-- `quotaLimitPct`（既定 100）: いずれかの枠がこの使用率以上の候補は選ばない。
-- `permissions.default`: `deny`（想定外の承認要求を即拒否して作業を続けさせる）か `wait`（人間に任せ、通知する）。
-  承認を求めないモード（claude `auto`、codex `full-access` など）と組み合わせるのが無人運転の基本。
-- cadence: `continuous` はターン終了後 `idleSeconds` 静かなら「続行」を送る。実行中のターンには何も送らない。
-  `periodic` + `heartbeat: {cron, timezone}` は Paseo Heartbeat に定期起動を任せ、Orchestrator は続行を送らない。
-  Heartbeat なしの `periodic` と `once` は `trigger` で起動する。
-- `stallSeconds`: 実行中のまま更新が止まったターンを中断する秒数（既定 0 = 無効）。
-- `notifications`（共通またはプロジェクト）: `{enabled, minimum: info|warning|critical, destinations: [{argv: [...]}]}`。
-  通知 JSON を標準入力で渡してコマンドを実行する。永続キュー・重複排除・再試行つき。
+Role names are yours. Nothing about "coordinator", "worker" or "reviewer" is built in.
 
-## 動作
+## Commands
 
-- **モデルの確実な適用**: 起動時に provider/model/thinking/mode を明示し、毎ターン前に `paseo inspect` で実際の値と照合。
-  ずれていれば、そのセッションをアーカイブして正しい設定の新セッションに引き継ぐ。
-- **利用上限**: `paseo usage` の枠で候補を選ぶ。ターン中に制限エラーの文面が出たら同じ利用枠を使うモデルを `retrySeconds` の間だけ候補から外し、
-  次の候補へ切替。全候補が不可なら待機し、枠の回復で自動再開。
-  代替で動いているジョブは、優先候補の枠が戻れば次のターンの境目で優先候補へ戻る。古い・欠損・曖昧なレポートは「不明＝待機」と扱い、更新を要求する。
-- **引き継ぎ**: 新セッションには役割プロンプト、前セッション ID、チェックポイントのパス、委譲タスクを渡す。
-  会話履歴は移さないので、続きに必要なことはプロジェクトのチェックポイント／Wiki に書かせる。
-- **復旧**: ジョブごとのラベルと送信マーカーで、再起動後に Paseo 側の実態を先に照合する。応答を失った起動・送信は
-  証拠が見つかるまで再発行しない（重複実行の防止）。異常終了は指数バックオフで `maxAttempts` まで再試行。
-  常駐プロセスの多重起動は SQLite の排他ロックで防ぐ。
-- **名前**: セッションとその Paseo ワークスペースに「役割: タスクの 1 行目」（メインは「プロジェクト 役割」）の名前を付ける。
-  切替で置き換えた旧セッションはワークスペースごとアーカイブする。
-- **委譲**: `delegate` はキーで冪等。完了時に親セッションへ 1 行通知する。`maxWorkers` で同時数を制限。
+| Command | Effect |
+| --- | --- |
+| `start [--project ID]` / `serve` | Start the background process. With `--project`, also set that project to running |
+| `pause` / `resume [--project ID]` | Let the current turn finish, then send nothing more / start again |
+| `stop [--project ID]` | Interrupt the current turn and keep the project stopped |
+| `status [--project ID]` | Desired and observed state, jobs, session ids, the model in use |
+| `logs` | Recent Orchestrator log |
+| `validate` | Check the config and print the effective settings per agent |
+| `reload` | Re-read config and prompts (the result appears under `reload` in `status`) |
+| `shutdown` | Stop the background process. Sessions keep running; `stop` first if they should not |
+| `delegate --project ID --role ROLE --key KEY --task-file PATH` | Called by the main agent. The parent is `PASEO_AGENT_ID` or `--parent` |
+| `trigger --project ID --key KEY [--task-file PATH]` | One run of a `once` or `periodic` project. The same key returns the same job |
+| `retry --project ID --job ID` | Release a job that reached its retry limit |
+| `notify --project ID` | Queue a notification read as JSON (`key`, `severity`, `text`) from stdin |
 
-## 検証状況（Paseo 0.20.3 / macOS、2026-12-11）
+State and logs live next to the config file in `.runtime/<config file name>/`.
 
-実 daemon で確認済み:
-- provider/model/thinking/mode の指定どおりの起動（claude・codex）、`inspect` との照合
-- 枠の使用率による候補選択（`quotaLimitPct: 80` で Claude 週次 84% を避け codex を選択）と、しきい値変更後の
-  Claude への切替・旧セッションのアーカイブ・新セッションへの引き継ぎ
-- `continuous` の続行送信、`pause` 中は送信ゼロ、`resume`、`stop`、`shutdown`
-- 常駐プロセスを `kill -9` した後の再起動で、同じセッションを引き継ぎ重複起動なし
-- 応答を取りこぼした起動の、ラベルによる回収
-- `delegate` の冪等性、ワーカー完了と親への通知、`permissions.default: deny` による承認待ちの自動拒否
-- dexbot の Coordinator 起動（claude-fable-5-2 / high / auto）
+## How it works
 
-部分的に確認:
-- 実際の利用上限到達からの切替。2026-12-11 に Codex の 5 時間枠で発生し、当時のコードは検知に失敗した
-  （文面先頭の `[System Error]` と、長いターンで開始メッセージがログ末尾 60 件から外れる場合を想定していなかった）。
-  修正後、冷却を手動で入れた状態で Claude への切替と引き継ぎは実機で通った。修正した検知が自力で拾うことは回帰テストのみ。
+Every `reconcileSeconds` the Orchestrator walks through each job and acts only where the desired state and the state
+Paseo reports differ.
 
-テスト用アダプターでのみ確認（実機未検証）:
-- Claude 側の制限エラー文面の検知、全候補枯渇からの自動再開
-- Paseo Heartbeat を使う `periodic`、`trigger`、`stallSeconds` による中断、`retry`
-- 通知コマンドの実送信
+![The five steps of one reconcile tick](docs/img/reconcile.en.svg)
 
-## 既知の制約
+### Usage limits
 
-- Paseo CLI の `permit ls` は要求の中身（コマンド本文）を返さないため、規則による自動「許可」はできない。自動でできるのは拒否と待機。
-  許可範囲はモードで決める。
-- 承認を拒否された Claude セッションで、モードが `default` から `auto` に変わる事象を 1 回観測した（原因未特定）。
-  次ターン前の照合でセッションごと置き換わる。
-- 制限エラーの検知は文面の正規表現。プロバイダーが文面を変えると、通常の失敗として再試行（バックオフ）になる。
-- `paseo run` は起動ごとに Paseo のワークスペースを作る。
-- 接続先・プロジェクトの root / cadence / entrypoint / heartbeat の変更は `reload` では反映しない。停止して、状態ディレクトリを分ける。
-- タスク本文は復旧用に状態 DB へ保存する。秘密情報を入れない。
+![Timeline of one job falling back across three model candidates and returning](docs/img/fallback.en.svg)
+
+- Before a turn, usage reports from `paseo usage` decide which candidates are available. A model is skipped while any
+  of its quota windows is at or above `quotaLimitPct`. A missing, stale or ambiguous report counts as "unknown" and
+  the model waits while a refresh is requested.
+- When a limit error appears in the middle of a turn, the models that share that quota are set aside for
+  `retrySeconds` and the next candidate takes over in a new session.
+- When no candidate is available the job waits. Nothing is sent until one comes back.
+- A job running on a fallback returns to a higher candidate at a turn boundary once that candidate has quota again
+  and `switchBackSeconds` has passed, so a short recovery does not churn the conversation.
+
+### Handoff between sessions
+
+A replacement session receives the role prompt, the id of the previous session, the checkpoint path and the delegated
+task. Conversation history is not copied. Whatever the next session needs must be in the project's checkpoint or wiki,
+so tell your agents to write there as they go.
+
+### Recovery and duplicate prevention
+
+- Every launch carries a label and every message a marker. After a restart the Orchestrator finds its sessions in
+  Paseo by those before deciding anything.
+- A launch or message without a reply is not repeated until Paseo shows that it did not happen.
+- A failed turn is retried with exponential backoff up to `maxAttempts`, then the job stops and a notification is sent.
+- A second Orchestrator on the same state directory refuses to start (an exclusive SQLite lock).
+
+### Delegation and naming
+
+`delegate` is idempotent by key and limited by `maxWorkers`. When the delegated turn finishes, the parent session gets
+a one-line message with the path of the result. Sessions and their Paseo workspaces are named `role: first line of the
+task` (the main agent is `project role`); a session replaced during a switch is archived with its workspace.
+
+## Configuration reference
+
+Settings inherit **common `defaults` → project `policy` → agent `policy`**. A missing key inherits; an array replaces
+the inherited array as a whole. Unknown keys, and models, efforts or modes the daemon does not have, are errors. Nothing
+is silently replaced by a default.
+
+**Models.** An entry is `provider/model`, or a mapping when it needs its own settings:
+
+```yaml
+models:
+  - claude/claude-opus-5-5
+  - { model: codex/gpt-6.2-sol, thinking: medium, mode: full-access, quotaWindows: [five_hour, weekly] }
+```
+
+Order is priority. `thinking` and `mode` come from the entry, else `providers.<id>`, else the policy. The quota windows
+checked default to the provider's usual ones (`five_hour` and `weekly`; model-specific windows such as
+`weekly_model_fable` are added where they exist). `quotaWindows: []` disables the quota check for that entry.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `reconcileSeconds` | 30 | Interval between reconcile ticks |
+| `quotaMaxAgeSeconds` | 900 | A usage report older than this is "unknown" |
+| `providers.<id>.mode` / `.thinking` / `.quotaSource` | – | Per-provider defaults; projects may override |
+| `thinking`, `mode` | – | Policy-level fallback for model entries |
+| `idleSeconds` | 90 | `continuous`: quiet time after a turn before "continue" is sent |
+| `retrySeconds` | 900 | Backoff base after a failed turn; pause for a model after a limit error |
+| `switchBackSeconds` | 0 | Minimum time on a healthy fallback before returning to a higher candidate |
+| `maxAttempts` | 3 | Consecutive failed turns before the job stops |
+| `stallSeconds` | 0 | Interrupt a running turn with no update for this long (0 = never) |
+| `quotaLimitPct` | 100 | Skip a model while a quota window is at or above this percentage |
+| `permissions.default` | `deny` | `deny` refuses an unexpected request at once; `wait` leaves it for a person and notifies |
+| `maxWorkers` | 4 | Delegated jobs running at once (project) |
+| `heartbeat` | – | `{cron, timezone}` with `periodic`: Paseo's heartbeat wakes the session |
+| `notifications` | off | `{enabled, minimum, destinations: [{argv: [...]}]}`, common or per project |
+
+**Cadence.** `continuous` keeps the main agent going: after each turn and `idleSeconds` of quiet it is asked to
+continue. A finished delegated job is reported to the main agent at once, so `idleSeconds` only sets how often an
+agent with nothing in flight is woken; every such wake-up costs a turn. `periodic` with `heartbeat` hands the schedule
+to Paseo and sends nothing itself. `periodic` without a heartbeat and `once` run when `trigger` is called.
+
+**Permissions.** Pick a mode that does not ask (`auto` on Claude, `auto-review` or `full-access` on Codex) and keep
+`permissions.default: deny` as the backstop: a request that appears anyway is refused, and the agent carries on.
+
+**Notifications.** A destination is a command; the notification arrives as JSON on its stdin. Delivery is queued,
+de-duplicated by key and retried. Severity: `info` for what was handled automatically (limit hit, model switch,
+retried turn), `warning` when a person may want to look, `critical` when a job is stuck until someone acts. With
+`minimum: warning` you hear from it only when it needs you.
+
+## Running it as a service
+
+macOS, `~/Library/LaunchAgents/com.paseo-orchestrator.plist`:
+
+```xml
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.paseo-orchestrator</string>
+  <key>ProgramArguments</key><array>
+    <string>/path/to/node</string><string>/path/to/paseo-orchestrator/src/cli.ts</string><string>serve</string>
+  </array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/path/with/paseo:/usr/bin:/bin</string></dict>
+  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
+</dict></plist>
+```
+
+Because the service restarts, `shutdown` doubles as "restart and load new code".
+
+## What has been verified
+
+Against a real daemon (Paseo 0.20.3, macOS), December 2026:
+
+- Launch with the exact provider, model, effort and mode on Claude and Codex, and comparison with `paseo inspect`
+- Candidate selection by quota, the switch to another provider, archiving the old session and the handoff
+- A real limit hit in the middle of a turn (Codex), followed by the switch
+- All candidates exhausted, waiting, and automatic resume when a window reset
+- Return to the preferred model after a fallback
+- `continuous` re-prompting, no message while paused, `resume`, `stop`, `shutdown`
+- Restart after `kill -9`: the same sessions adopted, nothing launched twice
+- Adoption of a launch whose reply was lost
+- Idempotent `delegate`, the completion message to the parent, automatic denial of a permission request
+- Delivery of a notification through a command destination
+
+Only with the test adapter:
+
+- Recognition of Claude's and Antigravity's limit error text
+- `periodic` with a Paseo heartbeat, `trigger`, `stallSeconds`, `retry`
+
+## Known limits
+
+- **A delegated job is one turn.** If a worker ends its turn while something it started is still running in the
+  background, the job is recorded as complete. Have workers finish their work inside the turn.
+- **Automatic approval is not possible.** `paseo permit ls` does not return the content of a request, so the policy
+  can only deny or wait. What an agent may do is decided by its mode.
+- **Limit errors are recognised by their text.** If a provider changes the wording, the turn is treated as an ordinary
+  failure and retried with backoff.
+- **No pacing.** The Orchestrator uses quota as fast as the agents do. Lower `maxWorkers` or `quotaLimitPct`, or raise
+  `idleSeconds`, if a weekly allowance has to last.
+- A Claude session whose permission request was denied was once seen changing its mode from `default` to `auto`. The
+  check before the next turn replaces such a session.
+- Every `paseo run` creates a Paseo workspace.
+- Changing the endpoint, a project's `root`, `cadence`, `entrypoint` or `heartbeat` is not applied by `reload`. Stop
+  and use a fresh state directory.
+- Task text is stored in the state database for recovery. Do not put secrets in it.
+
+## Diagrams
+
+The images are generated: `node docs/build-diagrams.ts` writes `docs/img/*.svg` in English and Japanese.

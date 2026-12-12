@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 528" width="980" height="528" role="img" aria-label="照合 1 回の 5 ステップ">
+<title>照合 1 回の 5 ステップ</title>
+<defs><marker id="a7C3AED" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7C3AED"/></marker><filter id="shadow" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.07"/></filter></defs>
+<rect width="980" height="528" rx="16" fill="#F8FAFC"/>
+<text x="40" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="22" font-weight="700" fill="#0F172A" text-anchor="start">照合 1 回の流れ（ジョブごと）</text>
+<text x="40" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13.5" font-weight="400" fill="#475569" text-anchor="start">30 秒ごとに「あるべき状態」と Paseo の実際の状態を比べ、差があるときだけ動く。</text>
+<rect x="40" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="66" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="66" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="88" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">観測</text>
+<text x="54" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">このジョブのセッションは？</text>
+<rect x="50" y="197" width="148" height="30" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="60" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">ラベルで特定</text>
+<rect x="50" y="235" width="148" height="30" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="60" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">応答を失った起動を回収</text>
+<rect x="50" y="273" width="148" height="30" rx="8" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="60" y="292" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">証拠なし → 再起動せず</text>
+<path d="M210 134 L221 134" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#a7C3AED)"/>
+<rect x="223" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="249" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="249" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="271" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">制御</text>
+<text x="237" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">今、動いてよいか？</text>
+<rect x="233" y="197" width="148" height="30" rx="8" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+<text x="243" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#DC2626" text-anchor="start">pause → 終了を待つ</text>
+<rect x="233" y="235" width="148" height="30" rx="8" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+<text x="243" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#DC2626" text-anchor="start">stop → 中断</text>
+<rect x="233" y="273" width="148" height="30" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="243" y="292" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">承認要求 → 拒否/待機</text>
+<path d="M393 134 L404 134" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#a7C3AED)"/>
+<rect x="406" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="432" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="432" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="454" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">判定</text>
+<text x="420" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">前のターンの結果は？</text>
+<rect x="416" y="197" width="148" height="30" rx="8" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="426" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">実行中 → 何も送らない</text>
+<rect x="416" y="235" width="148" height="46" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="426" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">上限エラー → 次の候補</text>
+<text x="426" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">へ</text>
+<rect x="416" y="289" width="148" height="46" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="426" y="308" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">異常終了 → 待って再試</text>
+<text x="426" y="324" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">行</text>
+<rect x="416" y="343" width="148" height="30" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="426" y="362" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">完了 → 待機/終了</text>
+<path d="M576 134 L587 134" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#a7C3AED)"/>
+<rect x="589" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="615" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="615" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="637" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">選択</text>
+<text x="603" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">次に使えるモデルは？</text>
+<rect x="599" y="197" width="148" height="30" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="609" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">枠のある最上位の候補</text>
+<rect x="599" y="235" width="148" height="30" rx="8" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="609" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">枠が満杯 → 飛ばす</text>
+<rect x="599" y="273" width="148" height="30" rx="8" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="609" y="292" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#475569" text-anchor="start">候補なし → 回復を待つ</text>
+<path d="M759 134 L770 134" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#a7C3AED)"/>
+<rect x="772" y="104" width="168" height="316" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+<circle cx="798" cy="134" r="14" fill="#7C3AED" stroke="none" stroke-width="2"/>
+<text x="798" y="139.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="820" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="16.5" font-weight="700" fill="#0F172A" text-anchor="start">実行</text>
+<text x="786" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">同じセッションか、新規か？</text>
+<rect x="782" y="197" width="148" height="30" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="792" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">一致 →「続行」を送る</text>
+<rect x="782" y="235" width="148" height="30" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="792" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#B45309" text-anchor="start">不一致・切替 → 新規</text>
+<rect x="782" y="273" width="148" height="46" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="792" y="292" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">引き継ぎ：指示・チェック</text>
+<text x="792" y="308" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="11.8" font-weight="500" fill="#059669" text-anchor="start">ポイント・タスク</text>
+<rect x="40" y="448" width="18" height="18" rx="5" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+<text x="66" y="462" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">通常の流れ</text>
+<rect x="148.5" y="448" width="18" height="18" rx="5" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+<text x="174.5" y="462" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">復旧</text>
+<rect x="219.5" y="448" width="18" height="18" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="245.5" y="462" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">待機（何も送らない）</text>
+<rect x="390.5" y="448" width="18" height="18" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+<text x="416.5" y="462" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">操作による制御</text>
+<text x="40" y="498" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif" font-size="13" font-weight="600" fill="#7C3AED" text-anchor="start">正常に実行中のターンには、割り込みも追加指示もしない。</text>
+</svg>
